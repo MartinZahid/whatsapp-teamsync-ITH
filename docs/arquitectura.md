@@ -47,6 +47,7 @@ server/src/
         historial.ts   #     sesiones y bitácora (/api/portal/historial/...)
         contactos.ts   #     lista y editar nombre (/api/portal/contactos)
         reportes.ts    #     tarjetas y gráficas (/api/portal/reportes)
+        respaldo.ts    #     exportar JSON y la base (/api/portal/respaldo...)
   logica/
     room-manager.ts    # Presencia, estados, duplicidad, heartbeat
   datos/               # SQLite (sql.js): conexión, esquema, agentes, contactos, bitácora
@@ -80,7 +81,7 @@ Estas carpetas se crean cuando empiece su paso del plan; hoy no existen.
   - `contacts-repo.ts` — contactos atendidos y duración de cada atención.
   - `agent-status-repo.ts` — último estado de cada agente (para reinicios).
 - `server/src/transporte/http/api/`
-  - Falta `login.ts` y `respaldo.ts`. Cada API nueva es un archivo aquí más
+  - Falta `login.ts`. Cada API nueva es un archivo aquí más
     su `if` en `http/http.ts`.
 - `portal-web/` — el dashboard (ya existe: una página HTML por pestaña, sin JavaScript todavía)
   - `login.html` — inicio de sesión ("/" del servidor).
@@ -97,7 +98,8 @@ Estas carpetas se crean cuando empiece su paso del plan; hoy no existen.
     - `avisos.js` — `listarAyuda()`, `listarDuplicidades(desde)`.
     - `historial.js` — `listarSesiones(filtros, pagina)`, `listarEventos(filtros, pagina)`.
     - `contactos.js` — `listarContactos()`, `editarContacto(id, nombre, numero)`.
-    - `reportes.js` — `obtenerReportes(desde, hasta)`.
+    - `reportes.js` — `obtenerReportes(filtros)`.
+    - `respaldo.js` — `obtenerEstado()` y las direcciones de descarga.
   - `js/lib/chart.umd.min.js` — Chart.js 4 (copia local, funciona sin internet).
 - `data/` — archivo SQLite (no se versiona).
 

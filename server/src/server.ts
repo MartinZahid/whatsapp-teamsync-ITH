@@ -15,6 +15,7 @@ import { Contactos } from './logica/contactos.js'
 import { GestionAgentes } from './logica/gestion-agentes.js'
 import { Historial } from './logica/historial.js'
 import { Reportes } from './logica/reportes.js'
+import { Respaldo } from './logica/respaldo.js'
 import { RoomManager } from './logica/room-manager.js'
 import { crearManejadorHttp } from './transporte/http/http.js'
 import { attachWebSocket } from './transporte/websocket/websocket.js'
@@ -45,9 +46,10 @@ const avisos = base ? new Avisos(base, roomManager) : null
 const historial = base ? new Historial(base) : null
 const contactos = base ? new Contactos(base) : null
 const reportes = base ? new Reportes(base) : null
+const respaldo = base ? new Respaldo(base, DB_PATH) : null
 
 // Transporte HTTP: API para la extensión y el portal, y las páginas del portal.
-const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes))
+const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo))
 
 // Transporte WebSocket: comparte el puerto del servidor HTTP.
 attachWebSocket(httpServer, roomManager)

@@ -9,6 +9,7 @@
 //   /api/portal/historial/... -> api/historial.ts  (sesiones y bitácora)
 //   /api/portal/contactos...  -> api/contactos.ts  (lista y editar nombre)
 //   /api/portal/reportes      -> api/reportes.ts   (tarjetas y gráficas)
+//   /api/portal/respaldo...   -> api/respaldo.ts   (exportar JSON y la base)
 //   cualquier otro GET        -> portal-archivos.ts (páginas de portal-web/)
 //   Para agregar una API nueva: crear api/<recurso>.ts y agregar aquí su `if`.
 
@@ -18,12 +19,14 @@ import type { Contactos } from '../../logica/contactos.js'
 import type { GestionAgentes } from '../../logica/gestion-agentes.js'
 import type { Historial } from '../../logica/historial.js'
 import type { Reportes } from '../../logica/reportes.js'
+import type { Respaldo } from '../../logica/respaldo.js'
 import { apiAgentes } from './api/agentes.js'
 import { apiAvisos } from './api/avisos.js'
 import { apiContactos } from './api/contactos.js'
 import { apiExtensionAgentes, type FuenteAgentes } from './api/extension.js'
 import { apiHistorial } from './api/historial.js'
 import { apiReportes } from './api/reportes.js'
+import { apiRespaldo } from './api/respaldo.js'
 import { responder } from './api/comun.js'
 import { servirPortal } from './portal-archivos.js'
 
@@ -34,7 +37,8 @@ export function crearManejadorHttp(
   avisos: Avisos | null,
   historial: Historial | null,
   contactos: Contactos | null,
-  reportes: Reportes | null
+  reportes: Reportes | null,
+  respaldo: Respaldo | null
 ) {
   return (req: IncomingMessage, res: ServerResponse): void => {
     // Solo la ruta, sin "?usuario=..." ni otros parámetros.
@@ -58,6 +62,11 @@ export function crearManejadorHttp(
 
     if (ruta.startsWith('/api/portal/reportes')) {
       apiReportes(req, res, reportes)
+      return
+    }
+
+    if (ruta.startsWith('/api/portal/respaldo')) {
+      apiRespaldo(req, res, ruta, respaldo)
       return
     }
 

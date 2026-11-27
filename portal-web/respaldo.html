@@ -41,10 +41,73 @@
       <p class="descripcion">Descarga una copia de las sesiones y los eventos.</p>
     </div>
 
-    <!-- Aquí irá el contenido cuando se apruebe el diseño de Respaldo. -->
-    <div class="tarjeta en-construccion">
-      <p>Esta sección está en construcción.</p>
+    <!-- Las cifras las pone js/respaldo.js al abrir la página. -->
+    <div class="graficas">
+      <section class="tarjeta grafica">
+        <h2>Descargar respaldo</h2>
+        <p class="nota">Exporta de forma íntegra las sesiones de atención y la bitácora de eventos guardadas en la base de datos.</p>
+        <table class="tabla">
+          <tbody>
+            <tr><td>Sesiones de atención</td><td class="tiempo" id="total-sesiones">—</td></tr>
+            <tr><td>Eventos de bitácora</td><td class="tiempo" id="total-eventos">—</td></tr>
+            <tr><td>Agentes</td><td class="tiempo" id="total-agentes">—</td></tr>
+            <tr><td>Contactos</td><td class="tiempo" id="total-contactos">—</td></tr>
+            <tr><td>Último evento</td><td id="ultimo-evento">—</td></tr>
+          </tbody>
+        </table>
+        <div class="botones-respaldo">
+          <a class="boton" id="descargar-json" href="#" download>Descargar respaldo JSON</a>
+          <a class="boton boton-secundario" id="descargar-base" href="#" download>Descargar base (.db)</a>
+        </div>
+        <p class="nota">El JSON sirve para revisar y verificar los registros. La base completa (.db) es la copia que sirve para restaurar el sistema.</p>
+      </section>
+
+      <section class="tarjeta grafica">
+        <h2>Estado de la base de datos</h2>
+        <div class="resumen resumen-chico">
+          <div class="tarjeta-resumen">
+            <span>Motor</span>
+            <strong>SQLite (sql.js)</strong>
+          </div>
+          <div class="tarjeta-resumen">
+            <span>Almacenamiento</span>
+            <strong>Archivo con auto-guardado</strong>
+          </div>
+          <div class="tarjeta-resumen">
+            <span>Tamaño</span>
+            <strong id="tamano">—</strong>
+          </div>
+          <div class="tarjeta-resumen">
+            <span>Integridad</span>
+            <strong id="integridad">—</strong>
+          </div>
+        </div>
+        <p class="nota">Archivo: <span id="archivo">—</span></p>
+        <p class="nota">Al terminar las pruebas, la integridad se verifica comparando la exportación de Respaldo con los registros generados (criterio de aceptación de la prueba de carga).</p>
+      </section>
     </div>
+
+    <section class="tarjeta grafica">
+      <h2>Muestra del formato de exportación</h2>
+      <pre class="muestra-json">{
+  "generado": "2026-11-27T16:49:05",
+  "sesiones": [
+    { "id": 1, "agente": "Ana Torres", "contacto": "Laura Méndez",
+      "inicio": "2026-11-27T10:04:12", "fin": "2026-11-27T10:17:00",
+      "duracion_segundos": 768, "estado": "cerrada" }
+  ],
+  "eventos": [
+    { "id": 7, "fecha": "2026-11-27T09:42:05", "agente": "María López",
+      "tipo": "help_request", "detalle": "Pidió ayuda",
+      "contacto": "Carlos Peña", "motivo": null },
+    { "id": 9, "fecha": "2026-11-27T09:35:47", "agente": "Ana Torres, Luis Ramírez",
+      "tipo": "duplicate_alert", "detalle": "Duplicidad: dos agentes en el mismo chat",
+      "contacto": "Sofía Castro", "motivo": null }
+  ]
+}</pre>
+    </section>
   </main>
+
+  <script type="module" src="js/respaldo.js"></script>
 </body>
 </html>

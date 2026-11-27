@@ -125,6 +125,16 @@ export class BaseDeDatos {
     }
   }
 
+  // Copia exacta de la base (el mismo contenido del archivo .db), para Respaldo.
+  copia(): Uint8Array {
+    try {
+      return this.db.export()
+    } finally {
+      // export() reabre la base internamente y se pierden los PRAGMA de sesión.
+      this.db.exec('PRAGMA foreign_keys = ON;')
+    }
+  }
+
   cerrar(): void {
     if (this.temporizador) clearInterval(this.temporizador)
     this.guardar()

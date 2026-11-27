@@ -103,6 +103,14 @@ las 13 h). `porEstado` (segundos) mide cada cambio de estado hasta el siguiente
 del mismo agente; el último del periodo cuenta hasta el final del periodo o
 ahora. Días y horas en la hora local del equipo donde corre el servidor.
 
+### Respaldo (portal, pestaña Respaldo, RF-13)
+
+| Ruta | Respuesta |
+|---|---|
+| `GET /api/portal/respaldo` | `{ sesiones, eventos, agentes, contactos, ultimoEvento, tamanoBytes, archivo, integra }` (`integra` = `PRAGMA integrity_check` dio `ok`). |
+| `GET /api/portal/respaldo/json` | Descarga `respaldo-AAAA-MM-DD.json`: `{ generado, sesiones: [...], eventos: [...] }`, todo, con nombres y fechas en hora local. |
+| `GET /api/portal/respaldo/base` | Descarga `respaldo-AAAA-MM-DD.db`: copia exacta de la base (sirve para restaurar). |
+
 ### Contactos (portal, pestaña Contactos)
 
 | Ruta | Cuerpo | Respuesta |

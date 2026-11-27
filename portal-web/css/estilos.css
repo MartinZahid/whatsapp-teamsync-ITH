@@ -787,3 +787,29 @@ a.chip {
   margin-right: 8px;
   border-radius: 50%;
 }
+
+/* ---------- Respaldo ---------- */
+.botones-respaldo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.botones-respaldo .boton {
+  flex: 1 1 220px;
+  text-decoration: none;
+}
+
+.resumen-chico .tarjeta-resumen strong {   /* Textos, no cifras grandes */
+  font-size: 18px;
+}
+
+.muestra-json {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--gris-tabla);
+  font-size: 13px;
+  line-height: 1.5;
+}
