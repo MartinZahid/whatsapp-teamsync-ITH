@@ -1,7 +1,7 @@
 // Punto de entrada del servidor: crea las piezas de cada capa y las conecta.
 //
 // GUÍA DE LECTURA — arquitectura por capas (ver docs/arquitectura.md):
-//   - transporte/  recibe y envía mensajes (WebSocket y HTTP).
+//   - transporte/  recibe y envía mensajes: websocket/ (extensión) y http/ (portal).
 //   - logica/      decide qué pasa con la presencia (RoomManager).
 //   - datos/       guarda la base SQLite (sql.js) en disco.
 //   Este archivo no tiene lógica propia: solo arranca y une las capas.
@@ -10,14 +10,20 @@ import { createServer } from 'node:http'
 import { BitacoraNula } from './datos/bitacora.js'
 import { BitacoraSqlite } from './datos/bitacorasqlite.js'
 import { BaseDeDatos } from './datos/conexion.js'
+import { Avisos } from './logica/avisos.js'
+import { Contactos } from './logica/contactos.js'
+import { GestionAgentes } from './logica/gestion-agentes.js'
+import { Historial } from './logica/historial.js'
+import { Reportes } from './logica/reportes.js'
+import { Respaldo } from './logica/respaldo.js'
 import { RoomManager } from './logica/room-manager.js'
-import { crearManejadorHttp } from './transporte/http.js'
-import { attachWebSocket } from './transporte/websocket.js'
+import { crearManejadorHttp } from './transporte/http/http.js'
+import { attachWebSocket } from './transporte/websocket/websocket.js'
 
 // Configuración (se puede sobreescribir con variables de entorno PORT y HOST).
 const PORT = Number(process.env.PORT) || 3001
 const HOST = process.env.HOST || '0.0.0.0'
-const HEARTBEAT_CHECK_MS = 30000 // revisión del heartbeat cada 30 s (RN-04)
+const HEARTBEAT_CHECK_MS = 5000 // revisión del heartbeat cada 5 s (RN-04)
 // Archivo de la base. DB_PATH=off la desactiva (todo queda solo en memoria).
 const DB_PATH = process.env.DB_PATH || 'data/whatsapp_team_sync.db'
 
@@ -31,11 +37,19 @@ const bitacora = base ? new BitacoraSqlite(base) : new BitacoraNula()
 const roomManager = new RoomManager(bitacora)
 
 // `setInterval` ejecuta la función cada X milisegundos, para siempre.
-// Aquí: revisa cada 30 s qué agentes dejaron de dar señal.
+// Aquí: revisa cada 5 s qué agentes dejaron de dar señal (más de 15 s).
 setInterval(() => roomManager.checkHeartbeats(), HEARTBEAT_CHECK_MS)
 
-// Transporte HTTP: GET /api/agentes (para el popup) y un texto de "activo".
-const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados()))
+// Lógica del portal: una pieza por pestaña (solo si hay base).
+const gestion = base ? new GestionAgentes(base, roomManager) : null
+const avisos = base ? new Avisos(base, roomManager) : null
+const historial = base ? new Historial(base) : null
+const contactos = base ? new Contactos(base) : null
+const reportes = base ? new Reportes(base) : null
+const respaldo = base ? new Respaldo(base, DB_PATH) : null
+
+// Transporte HTTP: API para la extensión y el portal, y las páginas del portal.
+const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo))
 
 // Transporte WebSocket: comparte el puerto del servidor HTTP.
 attachWebSocket(httpServer, roomManager)

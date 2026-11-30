@@ -7,15 +7,15 @@ común entre todas.
 |---|---|---|---|
 | 1. Presentación | Navegador | `extension/` | Ya existe, sin cambios |
 | | | `portal-web/` (dashboard) | Existe: pantallas y navegación (sin datos todavía) |
-| 2. Transporte | Servidor | `server/src/transporte/websocket.ts` | Ya existe |
-| | | `server/src/transporte/http.ts` (`GET /api/agentes` y archivos de `portal-web/`) | Existe; falta el login real y la API de cada pestaña |
+| 2. Transporte | Servidor | `server/src/transporte/websocket/websocket.ts` | Ya existe |
+| | | `server/src/transporte/http/`: `http.ts` (reparte rutas), `api/` (una API por recurso) y `portal-archivos.ts` (archivos de `portal-web/`) | Existe; falta el login real |
 | 3. Lógica | Servidor | `server/src/logica/room-manager.ts` | Ya existe; llama a la bitácora |
 | 4. Datos | Servidor | `server/src/datos/` + SQLite en `data/` | Ya existe (agentes, contactos, sesiones, bitácora) |
 
 ```
  Navegador                     Servidor (Node)
 ┌──────────────┐  WebSocket  ┌──────────────┐   ┌──────────────────┐   ┌─────────────┐
-│ extension/   │◄───────────►│ websocket.ts │──►│                  │   │ datos/      │
+│ extension/   │◄───────────►│ websocket/   │──►│                  │   │ datos/      │
 │ (service     │             ├──────────────┤   │ room-manager.ts  │──►│ repos + SQL │──► data/*.db
 │  worker)     │             │ http/        │──►│                  │   │             │
 ├──────────────┤    HTTP     │ (router,     │   └──────────────────┘   └─────────────┘
@@ -34,14 +34,30 @@ el proyecto:
 server/src/
   server.ts            # Arranque: crea las piezas y las une (sin lógica)
   transporte/
-    websocket.ts       # Canal con la extensión
-    http.ts            # API HTTP (lista de agentes) y entrega de portal-web/
+    websocket/         # Canal de la EXTENSIÓN (WebSocket)
+      websocket.ts
+    http/              # Canal del PORTAL (HTTP/JSON)
+      http.ts          #   solo decide a qué archivo va cada URL
+      portal-archivos.ts # entrega los HTML/CSS/JS de portal-web/
+      api/             #   APIs: un archivo por recurso
+        comun.ts       #     responder() y leerJson()
+        extension.ts   #     GET /api/agentes (lista del popup de la extensión)
+        agentes.ts     #     CRUD de agentes (/api/portal/agentes)
+        avisos.ts      #     ayuda y duplicidades (/api/portal/avisos/...)
+        historial.ts   #     sesiones y bitácora (/api/portal/historial/...)
+        contactos.ts   #     lista y editar nombre (/api/portal/contactos)
+        reportes.ts    #     tarjetas y gráficas (/api/portal/reportes)
+        respaldo.ts    #     exportar JSON y la base (/api/portal/respaldo...)
   logica/
     room-manager.ts    # Presencia, estados, duplicidad, heartbeat
   datos/               # SQLite (sql.js): conexión, esquema, agentes, contactos, bitácora
   herramientas/
     agentes.ts         # npm run agentes: alta/baja mientras no hay dashboard
 ```
+
+Los dos canales corren en el mismo programa y el mismo puerto (3001) porque
+comparten la base (sql.js la tiene cargada en memoria) y la presencia en vivo
+(`RoomManager`); cada uno tiene su carpeta y no se llaman entre sí.
 
 La extensión no se reorganiza: toda ella es la capa de presentación y su
 estructura (`content/`, `background/`, `popup/`, `options/`) la marca Chrome.
@@ -64,17 +80,27 @@ Estas carpetas se crean cuando empiece su paso del plan; hoy no existen.
   - `events-repo.ts` — bitácora de cambios de estado, ayuda y duplicidad.
   - `contacts-repo.ts` — contactos atendidos y duración de cada atención.
   - `agent-status-repo.ts` — último estado de cada agente (para reinicios).
-- `server/src/transporte/http/`
-  - `router.ts` — sirve `portal-web/` y la API JSON.
-  - `auth.ts` — login, cookie de sesión y roles `consulta` / `gestion`.
+- `server/src/transporte/http/api/`
+  - Falta `login.ts`. Cada API nueva es un archivo aquí más
+    su `if` en `http/http.ts`.
 - `portal-web/` — el dashboard (ya existe: una página HTML por pestaña, sin JavaScript todavía)
   - `login.html` — inicio de sesión ("/" del servidor).
   - `en-vivo.html`, `historial.html`, `reportes.html`, `respaldo.html`.
   - `css/comun.css` — lo que comparten todas (colores, barra, pestañas, tablas).
   - `css/<página>.css` — un archivo por página con sus estilos propios
     (`login.css`, `en-vivo.css`, ...). Cada HTML carga `comun.css` y el suyo.
-  - Después: `js/api.js` (único archivo que hace `fetch` al servidor) y un
-    `js/<pestaña>.js` por página para llenar las tablas.
+  - `js/<página>.js` — solo la pantalla de cada página (tablas, ventanas, botones).
+  - `js/consumo/` — consumo de la API, un archivo por recurso (igual que
+    `server/src/transporte/http/api/`):
+    - `comun.js` — `pedir()`, el único lugar con `fetch`.
+    - `agentes.js` — `listarAgentes()`, `agregarAgente()`, `editarAgente()`,
+      `eliminarAgente()`, `reactivarAgente()`.
+    - `avisos.js` — `listarAyuda()`, `listarDuplicidades(desde)`.
+    - `historial.js` — `listarSesiones(filtros, pagina)`, `listarEventos(filtros, pagina)`.
+    - `contactos.js` — `listarContactos()`, `editarContacto(id, nombre, numero)`.
+    - `reportes.js` — `obtenerReportes(filtros)`.
+    - `respaldo.js` — `obtenerEstado()` y las direcciones de descarga.
+  - `js/lib/chart.umd.min.js` — Chart.js 4 (copia local, funciona sin internet).
 - `data/` — archivo SQLite (no se versiona).
 
 ## Orden de trabajo

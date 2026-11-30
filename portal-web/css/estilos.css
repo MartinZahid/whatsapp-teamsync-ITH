@@ -580,6 +580,12 @@ a.chip {
   color: var(--texto-suave);
 }
 
+/* Error dentro de una ventana (p. ej. "Ya hay un agente activo..."). */
+.ventana .mensaje-error {
+  color: var(--rojo);
+  font-weight: 600;
+}
+
 .ventana-botones {
   display: flex;
   justify-content: flex-end;
@@ -684,6 +690,11 @@ a.chip {
   font-weight: 700;
 }
 
+.pagina:disabled {             /* Flecha sin más páginas hacia ese lado */
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* ---------- Contactos ---------- */
 .encabezado-seccion {
   display: flex;
@@ -737,4 +748,68 @@ a.chip {
   padding: 48px 20px;
   text-align: center;
   color: var(--texto-suave);
+}
+
+/* ---------- Reportes ---------- */
+.graficas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  gap: 16px;
+}
+
+.grafica {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grafica h2 {
+  font-size: 16px;
+}
+
+.lienzo {                      /* Caja del <canvas> de Chart.js */
+  position: relative;
+  height: 260px;
+}
+
+.lienzo-alto {
+  height: 320px;
+}
+
+.grafica .tabla {
+  min-width: 0;
+}
+
+.punto-agente {                /* Círculo del color del agente en las tablas */
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+/* ---------- Respaldo ---------- */
+.botones-respaldo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.botones-respaldo .boton {
+  flex: 1 1 220px;
+  text-decoration: none;
+}
+
+.resumen-chico .tarjeta-resumen strong {   /* Textos, no cifras grandes */
+  font-size: 18px;
+}
+
+.muestra-json {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--gris-tabla);
+  font-size: 13px;
+  line-height: 1.5;
 }
