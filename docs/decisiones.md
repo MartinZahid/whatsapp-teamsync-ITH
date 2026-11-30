@@ -115,3 +115,24 @@ conexión al primero. Va junto con que el agente se identifica solo por su
 nombre, sin contraseña. Se descartó la regla "gana el que ya está conectado"
 porque agregaba un id por navegador, un error nuevo y más lógica en el servidor.
 
+## ADR-005: inicio de sesión del portal sin roles (30/11/2026)
+
+**Contexto.** RF-16 pide restringir el portal con permisos de consulta y de
+gestión. En la empresa el portal lo usa una sola figura (el supervisor), que
+necesita todas las pestañas.
+
+**Decisión.**
+
+- Login con usuario y contraseña (tabla `users`); contraseñas cifradas con
+  scrypt y sal aleatoria; sesión en una cookie HttpOnly de 8 h.
+- Sin roles: todo usuario que entra puede usar todo el portal. La columna
+  `role` se conserva en la base (todos se guardan como `gestion`), así que
+  agregar roles después no requiere cambiar el esquema.
+- El usuario inicial se crea al arrancar (`ADMIN_USUARIO` / `ADMIN_CONTRASENA`);
+  los demás con `npm run usuarios`.
+- Cambia RF-16 del reporte preliminar (sin distinción consulta/gestión):
+  consultarlo con el asesor.
+
+**Limitación conocida.** Las sesiones viven en memoria: si el servidor se
+reinicia hay que volver a entrar.
+

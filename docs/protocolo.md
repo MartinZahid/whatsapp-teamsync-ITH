@@ -56,6 +56,19 @@ y, después, el dashboard).
 |---|---|
 | `GET /api/agentes` | `[{ "name": "Ana Torres" }, ...]`: agentes activos de la tabla `agents` (lo usa el popup). `503` si el servidor corre sin base. |
 
+### Inicio de sesión del portal (RF-16)
+
+| Ruta | Cuerpo | Respuesta |
+|---|---|---|
+| `POST /api/portal/sesion` | `{ usuario, contrasena }` | `200 { usuario }` y la cookie `sesion` (HttpOnly, SameSite=Strict, 8 h); `401` si no coinciden. |
+| `GET /api/portal/sesion` | — | `{ usuario }` de la sesión actual, o `401`. |
+| `DELETE /api/portal/sesion` | — | Cierra la sesión y borra la cookie. |
+
+Sin sesión, todas las demás rutas `/api/portal/...` responden `401` y las
+páginas del portal redirigen a `login.html`. La extensión (`GET /api/agentes`
+y el WebSocket) no usa sesión. Contraseñas cifradas con scrypt y sal aleatoria.
+Sin roles: todo usuario que entra puede usar todo el portal (ADR-005).
+
 ### Gestión de agentes (portal, pestaña En vivo)
 
 El número de empleado se guarda en `agents.agent_id`. Los errores responden

@@ -10,6 +10,7 @@ import { createServer } from 'node:http'
 import { BitacoraNula } from './datos/bitacora.js'
 import { BitacoraSqlite } from './datos/bitacorasqlite.js'
 import { BaseDeDatos } from './datos/conexion.js'
+import { Autenticacion } from './logica/autenticacion.js'
 import { Avisos } from './logica/avisos.js'
 import { Contactos } from './logica/contactos.js'
 import { GestionAgentes } from './logica/gestion-agentes.js'
@@ -48,8 +49,13 @@ const contactos = base ? new Contactos(base) : null
 const reportes = base ? new Reportes(base) : null
 const respaldo = base ? new Respaldo(base, DB_PATH) : null
 
+// Inicio de sesión del portal (RF-16). Crea el usuario inicial si no hay ninguno:
+// ADMIN_USUARIO=... ADMIN_CONTRASENA=... npm run server
+const autenticacion = base ? new Autenticacion(base) : null
+autenticacion?.asegurarUsuarioInicial(process.env.ADMIN_USUARIO, process.env.ADMIN_CONTRASENA)
+
 // Transporte HTTP: API para la extensión y el portal, y las páginas del portal.
-const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo))
+const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo, autenticacion))
 
 // Transporte WebSocket: comparte el puerto del servidor HTTP.
 attachWebSocket(httpServer, roomManager)

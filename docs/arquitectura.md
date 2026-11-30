@@ -8,7 +8,7 @@ común entre todas.
 | 1. Presentación | Navegador | `extension/` | Ya existe, sin cambios |
 | | | `portal-web/` (dashboard) | Existe: pantallas y navegación (sin datos todavía) |
 | 2. Transporte | Servidor | `server/src/transporte/websocket/websocket.ts` | Ya existe |
-| | | `server/src/transporte/http/`: `http.ts` (reparte rutas), `api/` (una API por recurso) y `portal-archivos.ts` (archivos de `portal-web/`) | Existe; falta el login real |
+| | | `server/src/transporte/http/`: `http.ts` (reparte rutas), `api/` (una API por recurso) y `portal-archivos.ts` (archivos de `portal-web/`) | Existe, con inicio de sesión (`api/sesion.ts`) |
 | 3. Lógica | Servidor | `server/src/logica/room-manager.ts` | Ya existe; llama a la bitácora |
 | 4. Datos | Servidor | `server/src/datos/` + SQLite en `data/` | Ya existe (agentes, contactos, sesiones, bitácora) |
 
@@ -48,11 +48,14 @@ server/src/
         contactos.ts   #     lista y editar nombre (/api/portal/contactos)
         reportes.ts    #     tarjetas y gráficas (/api/portal/reportes)
         respaldo.ts    #     exportar JSON y la base (/api/portal/respaldo...)
+        sesion.ts      #     entrar y salir del portal (/api/portal/sesion)
   logica/
     room-manager.ts    # Presencia, estados, duplicidad, heartbeat
+    autenticacion.ts   # Contraseñas (scrypt) y sesiones del portal
   datos/               # SQLite (sql.js): conexión, esquema, agentes, contactos, bitácora
   herramientas/
     agentes.ts         # npm run agentes: alta/baja mientras no hay dashboard
+    usuarios.ts        # npm run usuarios: usuarios del portal (login)
 ```
 
 Los dos canales corren en el mismo programa y el mismo puerto (3001) porque
@@ -81,8 +84,9 @@ Estas carpetas se crean cuando empiece su paso del plan; hoy no existen.
   - `contacts-repo.ts` — contactos atendidos y duración de cada atención.
   - `agent-status-repo.ts` — último estado de cada agente (para reinicios).
 - `server/src/transporte/http/api/`
-  - Falta `login.ts`. Cada API nueva es un archivo aquí más
-    su `if` en `http/http.ts`.
+  - Cada API nueva es un archivo aquí más su `if` en `http/http.ts`.
+  - `sesion.ts` — login del portal. `http.ts` revisa la cookie de sesión antes
+    de cada página y API del portal (la extensión no usa sesión).
 - `portal-web/` — el dashboard (ya existe: una página HTML por pestaña, sin JavaScript todavía)
   - `login.html` — inicio de sesión ("/" del servidor).
   - `en-vivo.html`, `historial.html`, `reportes.html`, `respaldo.html`.
@@ -92,7 +96,8 @@ Estas carpetas se crean cuando empiece su paso del plan; hoy no existen.
   - `js/<página>.js` — solo la pantalla de cada página (tablas, ventanas, botones).
   - `js/consumo/` — consumo de la API, un archivo por recurso (igual que
     `server/src/transporte/http/api/`):
-    - `comun.js` — `pedir()`, el único lugar con `fetch`.
+    - `comun.js` — `pedir()`, el único lugar con `fetch` (si la sesión venció, manda al login).
+    - `sesion.js` — `iniciarSesion()`, `quienSoy()`, `cerrarSesion()`.
     - `agentes.js` — `listarAgentes()`, `agregarAgente()`, `editarAgente()`,
       `eliminarAgente()`, `reactivarAgente()`.
     - `avisos.js` — `listarAyuda()`, `listarDuplicidades(desde)`.
@@ -100,6 +105,7 @@ Estas carpetas se crean cuando empiece su paso del plan; hoy no existen.
     - `contactos.js` — `listarContactos()`, `editarContacto(id, nombre, numero)`.
     - `reportes.js` — `obtenerReportes(filtros)`.
     - `respaldo.js` — `obtenerEstado()` y las direcciones de descarga.
+  - `js/login.js` — formulario de login; `js/sesion.js` — nombre del usuario y "Salir" en cada página.
   - `js/lib/chart.umd.min.js` — Chart.js 4 (copia local, funciona sin internet).
 - `data/` — archivo SQLite (no se versiona).
 
