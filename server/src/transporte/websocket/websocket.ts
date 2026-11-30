@@ -16,15 +16,31 @@ import { WebSocketServer, WebSocket } from 'ws'
 import type { RoomManager } from '../../logica/room-manager.js'
 import type { ClientToServerMessage, ErrorCode } from '../../../../shared/types.js'
 import { APP_VERSION } from '../../../../shared/version.js'
+import { origenPermitido, type VerificarClave } from '../clave-extension.js'
 
 function sendError(ws: WebSocket, code: ErrorCode, message: string): void {
   ws.send(JSON.stringify({ type: 'ERROR', code, message }))
 }
 
+// Tamaño máximo de un mensaje. Los de la extensión ocupan menos de 1 KB;
+// sin límite, `ws` aceptaba hasta 100 MB por mensaje.
+const MAX_BYTES_MENSAJE = 4 * 1024
+
 // Monta el WebSocket sobre el servidor HTTP: así el mismo puerto atiende
 // HTTP y WebSocket a la vez.
-export function attachWebSocket(httpServer: Server, roomManager: RoomManager): WebSocketServer {
-  const wss = new WebSocketServer({ server: httpServer })
+// Antes de aceptar la conexión se revisa el origen (solo extensiones de Chrome)
+// y la clave `?clave=` (ver transporte/clave-extension.ts); si falla, 401/403.
+export function attachWebSocket(httpServer: Server, roomManager: RoomManager, verificarClave: VerificarClave): WebSocketServer {
+  const wss = new WebSocketServer({
+    server: httpServer,
+    maxPayload: MAX_BYTES_MENSAJE,
+    verifyClient: ({ origin, req }, aceptar) => {
+      if (!origenPermitido(origin)) return aceptar(false, 403, 'Origen no permitido')
+      const clave = new URL(req.url ?? '/', 'http://localhost').searchParams.get('clave')
+      if (!verificarClave(clave)) return aceptar(false, 401, 'Clave incorrecta')
+      aceptar(true)
+    }
+  })
 
   wss.on('connection', (ws, req) => {
     // Envía los mensajes pequeños sin esperar, para reducir la latencia.

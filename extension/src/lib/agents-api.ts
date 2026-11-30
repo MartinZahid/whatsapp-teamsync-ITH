@@ -10,7 +10,10 @@ export function agentsUrl(serverUrl: string): string {
   const url = new URL(serverUrl)
   url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:'
   url.pathname = '/api/agentes'
+  // Se conserva solo la clave del equipo (`?clave=...`), si la URL la trae.
+  const clave = url.searchParams.get('clave')
   url.search = ''
+  if (clave) url.searchParams.set('clave', clave)
   return url.toString()
 }
 
