@@ -30,7 +30,6 @@ import { apiReportes } from './api/reportes.js'
 import { apiRespaldo } from './api/respaldo.js'
 import { responder } from './api/comun.js'
 import { servirPortal } from './portal-archivos.js'
-import type { VerificarClave } from '../clave-extension.js'
 
 // La lógica del portal (`gestion`, `avisos`, ...) = null si el servidor corre sin base (DB_PATH=off).
 export function crearManejadorHttp(
@@ -40,8 +39,7 @@ export function crearManejadorHttp(
   historial: Historial | null,
   contactos: Contactos | null,
   reportes: Reportes | null,
-  respaldo: Respaldo | null,
-  verificarClave: VerificarClave
+  respaldo: Respaldo | null
 ) {
   return (req: IncomingMessage, res: ServerResponse): void => {
     // Red de seguridad: un error inesperado en cualquier ruta responde 500
@@ -94,7 +92,7 @@ export function crearManejadorHttp(
       }
 
       if (req.method === 'GET' && ruta === '/api/agentes') {
-        apiExtensionAgentes(req, res, agentes, verificarClave)
+        apiExtensionAgentes(res, agentes)
         return
       }
 

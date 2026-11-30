@@ -19,7 +19,6 @@ import { Respaldo } from './logica/respaldo.js'
 import { RoomManager } from './logica/room-manager.js'
 import { crearManejadorHttp } from './transporte/http/http.js'
 import { attachWebSocket } from './transporte/websocket/websocket.js'
-import { crearVerificadorClave } from './transporte/clave-extension.js'
 
 // Configuración (se puede sobreescribir con variables de entorno PORT y HOST).
 const PORT = Number(process.env.PORT) || 3001
@@ -27,10 +26,6 @@ const HOST = process.env.HOST || '0.0.0.0'
 const HEARTBEAT_CHECK_MS = 5000 // revisión del heartbeat cada 5 s (RN-04)
 // Archivo de la base. DB_PATH=off la desactiva (todo queda solo en memoria).
 const DB_PATH = process.env.DB_PATH || 'data/whatsapp_team_sync.db'
-// Clave que la extensión debe mandar (`?clave=`) si el servidor está en internet.
-// Sin definir = uso local, no se pide clave.
-const verificarClave = crearVerificadorClave(process.env.CLAVE_EXTENSION)
-if (!process.env.CLAVE_EXTENSION) console.log('[Servidor] Sin CLAVE_EXTENSION: la extensión se conecta sin clave (solo para uso local)')
 
 // Datos: abre o crea la base antes de aceptar conexiones.
 const base = DB_PATH === 'off' ? null : await BaseDeDatos.abrir(DB_PATH)
@@ -54,10 +49,10 @@ const reportes = base ? new Reportes(base) : null
 const respaldo = base ? new Respaldo(base, DB_PATH) : null
 
 // Transporte HTTP: API para la extensión y el portal, y las páginas del portal.
-const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo, verificarClave))
+const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo))
 
 // Transporte WebSocket: comparte el puerto del servidor HTTP.
-attachWebSocket(httpServer, roomManager, verificarClave)
+attachWebSocket(httpServer, roomManager)
 
 httpServer.listen(PORT, HOST, () => {
   console.log(`[Servidor] HTTP + WebSocket escuchando en http://${HOST}:${PORT}`)

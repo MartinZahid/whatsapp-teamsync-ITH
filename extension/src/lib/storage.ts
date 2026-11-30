@@ -12,11 +12,7 @@ export const KEYS = {
   panelCollapsed: 'wts_panel_collapsed'
 } as const
 
-// Servidor por defecto. Se fija AL COMPILAR con VITE_SERVIDOR en extension/.env
-// (ver extension/.env.example), p. ej. "wss://soporte.miempresa.com/ws?clave=...".
-// Así cada empresa compila su extensión sin tocar el código, y la clave no
-// queda en el repositorio. Sin .env: el servidor local de siempre.
-export const DEFAULT_SERVER_URL: string = import.meta.env.VITE_SERVIDOR || 'ws://localhost:3001'
+export const DEFAULT_SERVER_URL = 'ws://localhost:3001'
 // Encabezado de la conversación abierta en WhatsApp Web (nombre del contacto).
 export const DEFAULT_SELECTOR =
   'div[data-testid="conversation-panel-wrapper"] header span[data-testid="conversation-info-header-chat-title"]'
