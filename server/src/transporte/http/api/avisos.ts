@@ -22,8 +22,9 @@ export function apiAvisos(req: IncomingMessage, res: ServerResponse, avisos: Avi
   if (url.pathname === '/api/portal/avisos/ayuda') return responder(res, 200, avisos.ayuda())
 
   if (url.pathname === '/api/portal/avisos/duplicidades') {
-    const desde = url.searchParams.get('desde')
-    return responder(res, 200, avisos.duplicidades(desde ? Number(desde) : null))
+    // "desde" inválido (texto, 1e300...) se ignora: se usan las últimas 24 h.
+    const desde = Number(url.searchParams.get('desde'))
+    return responder(res, 200, avisos.duplicidades(Number.isSafeInteger(desde) && desde > 0 ? desde : null))
   }
 
   responder(res, 404, { error: 'Ruta no encontrada' })

@@ -26,7 +26,15 @@ const TIPOS: Record<string, string> = {
 
 // Entrega un archivo de `portal-web/`. "/" = login.
 export function servirPortal(ruta: string, res: ServerResponse): void {
-  const nombre = ruta === '/' ? 'login.html' : decodeURIComponent(ruta.slice(1))
+  // Un "%" mal formado (p. ej. "/%E0%A4%A") hace fallar decodeURIComponent:
+  // se trata como archivo inexistente.
+  let nombre: string
+  try {
+    nombre = ruta === '/' ? 'login.html' : decodeURIComponent(ruta.slice(1))
+  } catch {
+    noEncontrado(res)
+    return
+  }
   const archivo = resolve(CARPETA_PORTAL, nombre)
 
   // Seguridad: no dejar salir de la carpeta (por ejemplo "/../data/base.db").
