@@ -12,6 +12,7 @@
 //   /api/portal/respaldo...   -> api/respaldo.ts   (exportar JSON y la base)
 //   cualquier otro GET        -> portal-archivos.ts (páginas de portal-web/)
 //   Para agregar una API nueva: crear api/<recurso>.ts y agregar aquí su `if`.
+//   Cualquier error inesperado responde 500 y el servidor sigue funcionando.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Avisos } from '../../logica/avisos.js'
@@ -41,51 +42,70 @@ export function crearManejadorHttp(
   respaldo: Respaldo | null
 ) {
   return (req: IncomingMessage, res: ServerResponse): void => {
-    // Solo la ruta, sin "?usuario=..." ni otros parámetros.
-    const ruta = new URL(req.url ?? '/', 'http://localhost').pathname
-
-    if (ruta.startsWith('/api/portal/agentes')) {
-      // Leer el cuerpo es asíncrono; un error inesperado responde 500.
-      apiAgentes(req, res, ruta, gestion).catch(() => responder(res, 500, { error: 'Error del servidor' }))
-      return
+    // Red de seguridad: un error inesperado en cualquier ruta responde 500
+    // en lugar de tumbar el proceso (y con él la presencia de todos los agentes).
+    const errorDelServidor = (err: unknown): void => {
+      console.error(`[HTTP] Error en ${req.method} ${req.url}:`, err)
+      if (!res.headersSent) responder(res, 500, { error: 'Error del servidor' })
+      else res.destroy()
     }
 
-    if (ruta.startsWith('/api/portal/avisos/')) {
-      apiAvisos(req, res, avisos)
-      return
-    }
+    try {
+      // Solo la ruta, sin "?usuario=..." ni otros parámetros.
+      // Una URL imposible de interpretar (p. ej. "http://[") responde 400.
+      let ruta: string
+      try {
+        ruta = new URL(req.url ?? '/', 'http://localhost').pathname
+      } catch {
+        return responder(res, 400, { error: 'URL inválida' })
+      }
 
-    if (ruta.startsWith('/api/portal/historial/')) {
-      apiHistorial(req, res, historial)
-      return
-    }
+      if (ruta.startsWith('/api/portal/agentes')) {
+        // Leer el cuerpo es asíncrono; un error inesperado responde 500.
+        apiAgentes(req, res, ruta, gestion).catch(errorDelServidor)
+        return
+      }
 
-    if (ruta.startsWith('/api/portal/reportes')) {
-      apiReportes(req, res, reportes)
-      return
-    }
+      if (ruta.startsWith('/api/portal/avisos/')) {
+        apiAvisos(req, res, avisos)
+        return
+      }
 
-    if (ruta.startsWith('/api/portal/respaldo')) {
-      apiRespaldo(req, res, ruta, respaldo)
-      return
-    }
+      if (ruta.startsWith('/api/portal/historial/')) {
+        apiHistorial(req, res, historial)
+        return
+      }
 
-    if (ruta.startsWith('/api/portal/contactos')) {
-      apiContactos(req, res, ruta, contactos).catch(() => responder(res, 500, { error: 'Error del servidor' }))
-      return
-    }
+      if (ruta.startsWith('/api/portal/reportes')) {
+        apiReportes(req, res, reportes)
+        return
+      }
 
-    if (req.method === 'GET' && ruta === '/api/agentes') {
-      apiExtensionAgentes(res, agentes)
-      return
-    }
+      if (ruta.startsWith('/api/portal/respaldo')) {
+        apiRespaldo(req, res, ruta, respaldo)
+        return
+      }
 
-    if (req.method === 'GET') {
-      servirPortal(ruta, res)
-      return
-    }
+      if (ruta.startsWith('/api/portal/contactos')) {
+        apiContactos(req, res, ruta, contactos).catch(errorDelServidor)
+        return
+      }
 
-    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' })
-    res.end('Método no permitido\n')
+      if (req.method === 'GET' && ruta === '/api/agentes') {
+        apiExtensionAgentes(res, agentes)
+        return
+      }
+
+      if (req.method === 'GET') {
+        servirPortal(ruta, res)
+        return
+      }
+
+      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' })
+      res.end('Método no permitido\n')
+    } catch (err) {
+      // Las APIs síncronas (avisos, historial, reportes, respaldo) caen aquí.
+      errorDelServidor(err)
+    }
   }
 }

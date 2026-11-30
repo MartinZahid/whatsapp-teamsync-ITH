@@ -104,11 +104,15 @@ export class Historial {
   }
 }
 
+// Página más alta que se acepta. Más allá, el OFFSET no cabe en SQLite.
+const PAGINA_MAXIMA = 100_000
+
 // Texto -> filtros. Lo que no es válido se ignora (queda sin filtro).
 function limpiar(c: FiltrosCrudos): FiltrosHistorial {
   const entero = (texto?: string | null): number | null => {
     const n = Number(texto)
-    return texto && Number.isInteger(n) ? n : null
+    // isSafeInteger rechaza 1e300 y otros números que SQLite no puede usar.
+    return texto && Number.isSafeInteger(n) ? n : null
   }
   const contacto = (c.contacto ?? '').trim().slice(0, 100)
   return {
@@ -121,5 +125,5 @@ function limpiar(c: FiltrosCrudos): FiltrosHistorial {
 
 function numeroDePagina(texto?: string | null): number {
   const n = Number(texto)
-  return Number.isInteger(n) && n >= 1 ? n : 1
+  return Number.isSafeInteger(n) && n >= 1 ? Math.min(n, PAGINA_MAXIMA) : 1
 }
