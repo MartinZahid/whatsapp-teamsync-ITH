@@ -22,8 +22,10 @@ npm install
 
 - `npm run build:server` — compila el servidor con TypeScript.
 - `npm run server` — inicia el servidor en `http://localhost:3001`.
-  Con el servidor corriendo, el portal web (dashboard, carpeta `portal-web/`) se abre en `http://localhost:3001/` (por ahora solo pantallas y navegación, con datos de ejemplo).
+  Con el servidor corriendo, el portal web (dashboard, carpeta `portal-web/`) se abre en `http://localhost:3001/` y pide usuario y contraseña.
+  La primera vez crea el usuario inicial: `ADMIN_CORREO` y `ADMIN_CONTRASENA` si se definen; si no, `admin@teamsync.local` con una contraseña al azar que aparece en la consola.
 - `npm run agentes -- alta "Ana Torres"` — da de alta agentes (también `baja` y `lista`). Detén el servidor antes: sql.js guarda la base en memoria y sobrescribiría el cambio.
+- `npm run usuarios -- agregar luis@empresa.com 1234` — usuarios del portal (también `lista`, `contrasena <correo> <nueva>`, `desactivar` y `activar`). Detén el servidor antes, igual que con agentes.
 - `npm run dev:server` — compila el servidor en modo vigilancia.
 - `npm run build:extension` — compila la extensión en `extension/dist`.
 - `npm run typecheck:extension` — revisa los tipos de la extensión.
@@ -45,6 +47,7 @@ server/
     datos/           # Datos: SQLite (sql.js) y bitácora
     herramientas/
       agentes.ts     # npm run agentes (alta / baja / lista)
+      usuarios.ts    # npm run usuarios (usuarios del portal)
   tsconfig.json
 shared/
   types.ts           # Tipos y protocolo compartidos

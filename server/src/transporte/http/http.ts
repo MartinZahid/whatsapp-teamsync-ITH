@@ -3,6 +3,9 @@
 // `transporte/websocket/`.
 //
 // GUÍA DE LECTURA — este archivo solo decide a dónde va cada URL:
+//   /api/portal/sesion        -> api/sesion.ts     (entrar y salir del portal)
+//   Sin sesión: las APIs del portal responden 401 y las páginas mandan al login.
+//   La extensión (/api/agentes y WebSocket) no usa sesión.
 //   /api/agentes              -> api/extension.ts  (lista del popup de la extensión)
 //   /api/portal/agentes...    -> api/agentes.ts    (CRUD de agentes)
 //   /api/portal/avisos/...    -> api/avisos.ts     (ayuda y duplicidades)
@@ -15,6 +18,7 @@
 //   Cualquier error inesperado responde 500 y el servidor sigue funcionando.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { Autenticacion } from '../../logica/autenticacion.js'
 import type { Avisos } from '../../logica/avisos.js'
 import type { Contactos } from '../../logica/contactos.js'
 import type { GestionAgentes } from '../../logica/gestion-agentes.js'
@@ -28,6 +32,7 @@ import { apiExtensionAgentes, type FuenteAgentes } from './api/extension.js'
 import { apiHistorial } from './api/historial.js'
 import { apiReportes } from './api/reportes.js'
 import { apiRespaldo } from './api/respaldo.js'
+import { apiSesion, tokenDe } from './api/sesion.js'
 import { responder } from './api/comun.js'
 import { servirPortal } from './portal-archivos.js'
 
@@ -39,7 +44,8 @@ export function crearManejadorHttp(
   historial: Historial | null,
   contactos: Contactos | null,
   reportes: Reportes | null,
-  respaldo: Respaldo | null
+  respaldo: Respaldo | null,
+  autenticacion: Autenticacion | null
 ) {
   return (req: IncomingMessage, res: ServerResponse): void => {
     // Red de seguridad: un error inesperado en cualquier ruta responde 500
@@ -58,6 +64,21 @@ export function crearManejadorHttp(
         ruta = new URL(req.url ?? '/', 'http://localhost').pathname
       } catch {
         return responder(res, 400, { error: 'URL inválida' })
+      }
+
+      // --- Inicio de sesión del portal ---
+      if (ruta === '/api/portal/sesion') {
+        if (!autenticacion) return responder(res, 503, { error: 'El servidor corre sin base de datos' })
+        apiSesion(req, res, autenticacion).catch(errorDelServidor)
+        return
+      }
+
+      if (autenticacion) {
+        const usuario = autenticacion.usuarioDe(tokenDe(req))
+        const esLogin = ruta === '/' || ruta === '/login.html'
+        if (!usuario && ruta.startsWith('/api/portal/')) return responder(res, 401, { error: 'Inicia sesión' })
+        if (!usuario && ruta.endsWith('.html') && !esLogin) return redirigir(res, '/login.html')
+        if (usuario && esLogin) return redirigir(res, '/en-vivo.html')
       }
 
       if (ruta.startsWith('/api/portal/agentes')) {
@@ -108,4 +129,10 @@ export function crearManejadorHttp(
       errorDelServidor(err)
     }
   }
+}
+
+// Manda al navegador a otra página (302 = "está en otro lado, ve allá").
+function redirigir(res: ServerResponse, destino: string): void {
+  res.writeHead(302, { Location: destino })
+  res.end()
 }
