@@ -11,7 +11,7 @@
   <div class="franja"></div>
 
   <main class="contenedor-login">
-    <!-- js/login.js manda usuario y contraseña al servidor (POST /api/portal/sesion). -->
+    <!-- js/login.js manda correo y contraseña al servidor (POST /api/portal/sesion). -->
     <form class="tarjeta-login" id="form-login" method="post">
       <header class="encabezado-login">
         <div class="logo" aria-hidden="true"></div>
@@ -20,8 +20,8 @@
       </header>
 
       <div class="campo">
-        <label for="usuario">Usuario</label>
-        <input id="usuario" name="usuario" type="text" autocomplete="username" required>
+        <label for="correo">Correo</label>
+        <input id="correo" name="correo" type="email" autocomplete="username" placeholder="nombre@empresa.com" required>
       </div>
 
       <div class="campo">
@@ -29,7 +29,7 @@
         <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required>
       </div>
 
-      <p class="mensaje-error" id="error-login" hidden>Usuario o contraseña incorrectos.</p>
+      <p class="mensaje-error" id="error-login" hidden>Correo o contraseña incorrectos.</p>
 
       <button class="boton boton-grande" type="submit">Iniciar sesión</button>
     </form>

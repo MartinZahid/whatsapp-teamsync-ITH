@@ -6,9 +6,10 @@
 //   - Sesiones: al entrar se crea un token aleatorio que el navegador guarda en
 //     una cookie. Viven en memoria y duran 8 h; si el servidor se reinicia,
 //     hay que volver a entrar.
+//   - Se entra con el CORREO (se guarda en minúsculas en la columna `username`).
 //   - Usuario inicial: si la base no tiene usuarios, se crea uno con
-//     ADMIN_USUARIO / ADMIN_CONTRASENA (o "admin" con una contraseña al azar
-//     que se muestra en la consola). Más usuarios: npm run usuarios.
+//     ADMIN_CORREO / ADMIN_CONTRASENA (o "admin@teamsync.local" con una
+//     contraseña al azar que se muestra en la consola). Más: npm run usuarios.
 //   Sin roles: cualquier usuario que entra puede usar todo el portal.
 
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
@@ -16,6 +17,19 @@ import type { BaseDeDatos } from '../datos/conexion.js'
 import { buscarUsuario, contarUsuarios, crearUsuario, registrarAcceso } from '../datos/usuarios.js'
 
 const DURACION_SESION_MS = 8 * 60 * 60 * 1000 // 8 horas
+const CORREO_INICIAL = 'admin@teamsync.local'
+
+// --- Correos (también los usa la herramienta npm run usuarios) ---
+
+// " Luis@Empresa.com " -> "luis@empresa.com"
+export function normalizarCorreo(texto: string): string {
+  return texto.trim().toLowerCase()
+}
+
+// Forma básica de un correo: algo@algo.algo, sin espacios.
+export function esCorreo(texto: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)
+}
 
 // --- Contraseñas (también las usa la herramienta npm run usuarios) ---
 
@@ -42,9 +56,9 @@ export class Autenticacion {
   constructor(private readonly base: BaseDeDatos) {}
 
   // Devuelve el token de la sesión nueva, o null si el usuario o la contraseña no son válidos.
-  iniciarSesion(usuario: unknown, contrasena: unknown): string | null {
-    if (typeof usuario !== 'string' || typeof contrasena !== 'string') return null
-    const encontrado = buscarUsuario(this.base, usuario.trim())
+  iniciarSesion(correo: unknown, contrasena: unknown): string | null {
+    if (typeof correo !== 'string' || typeof contrasena !== 'string') return null
+    const encontrado = buscarUsuario(this.base, normalizarCorreo(correo))
     if (!encontrado || !encontrado.activo || !contrasenaCorrecta(contrasena, encontrado.hash)) return null
 
     registrarAcceso(this.base, encontrado.id)
@@ -53,7 +67,7 @@ export class Autenticacion {
     return token
   }
 
-  // Nombre del usuario dueño del token, o null si no hay sesión válida.
+  // Correo del usuario dueño del token, o null si no hay sesión válida.
   usuarioDe(token: string | null): string | null {
     if (!token) return null
     const sesion = this.sesiones.get(token)
@@ -70,9 +84,11 @@ export class Autenticacion {
   }
 
   // Crea el primer usuario si la base todavía no tiene ninguno.
-  asegurarUsuarioInicial(usuario: string | undefined, contrasena: string | undefined): void {
+  asegurarUsuarioInicial(correo: string | undefined, contrasena: string | undefined): void {
     if (contarUsuarios(this.base) > 0) return
-    const nombre = usuario?.trim() || 'admin'
+    const dado = normalizarCorreo(correo ?? '')
+    if (dado && !esCorreo(dado)) console.log(`[Portal] ADMIN_CORREO no es un correo válido; se usa ${CORREO_INICIAL}`)
+    const nombre = esCorreo(dado) ? dado : CORREO_INICIAL
     const clave = contrasena || randomBytes(6).toString('hex')
     crearUsuario(this.base, nombre, cifrarContrasena(clave))
     console.log(`[Portal] Usuario inicial creado: ${nombre}`)

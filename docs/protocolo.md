@@ -60,7 +60,7 @@ y, después, el dashboard).
 
 | Ruta | Cuerpo | Respuesta |
 |---|---|---|
-| `POST /api/portal/sesion` | `{ usuario, contrasena }` | `200 { usuario }` y la cookie `sesion` (HttpOnly, SameSite=Strict, 8 h); `401` si no coinciden. |
+| `POST /api/portal/sesion` | `{ correo, contrasena }` | `200 { usuario }` y la cookie `sesion` (HttpOnly, SameSite=Strict, 8 h); `401` si no coinciden. |
 | `GET /api/portal/sesion` | — | `{ usuario }` de la sesión actual, o `401`. |
 | `DELETE /api/portal/sesion` | — | Cierra la sesión y borra la cookie. |
 

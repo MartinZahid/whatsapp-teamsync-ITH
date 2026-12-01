@@ -1,11 +1,13 @@
 // HERRAMIENTA de consola para los usuarios del portal web (los que entran
 // por login.html). Usa las mismas capas de datos y lógica que el servidor.
 //
+// Cada usuario se identifica con su CORREO.
+//
 //   npm run usuarios -- lista
-//   npm run usuarios -- agregar luis 1234
-//   npm run usuarios -- contrasena luis nueva123
-//   npm run usuarios -- desactivar luis
-//   npm run usuarios -- activar luis
+//   npm run usuarios -- agregar luis@empresa.com 1234
+//   npm run usuarios -- contrasena luis@empresa.com nueva123
+//   npm run usuarios -- desactivar luis@empresa.com
+//   npm run usuarios -- activar luis@empresa.com
 //
 // IMPORTANTE: detén el servidor antes de usarla. sql.js tiene la base EN
 // MEMORIA y la guarda cada 2 s, así que si el servidor está corriendo
@@ -13,19 +15,19 @@
 
 import { BaseDeDatos } from '../datos/conexion.js'
 import { buscarUsuario, cambiarActivo, cambiarHash, crearUsuario, listarUsuarios } from '../datos/usuarios.js'
-import { cifrarContrasena } from '../logica/autenticacion.js'
+import { cifrarContrasena, esCorreo, normalizarCorreo } from '../logica/autenticacion.js'
 
 const DB_PATH = process.env.DB_PATH || 'data/whatsapp_team_sync.db'
 const MINIMO_CONTRASENA = 4
-const [accion, usuario = '', contrasena = ''] = process.argv.slice(2)
-const nombre = usuario.trim()
+const [accion, correo = '', contrasena = ''] = process.argv.slice(2)
+const nombre = normalizarCorreo(correo)
 
 const base = await BaseDeDatos.abrir(DB_PATH)
 const existe = nombre ? buscarUsuario(base, nombre) : null
 
 switch (accion) {
   case 'agregar':
-    if (!nombre) console.log('Falta el nombre de usuario')
+    if (!esCorreo(nombre)) console.log(`"${correo}" no es un correo válido (ejemplo: luis@empresa.com)`)
     else if (existe) console.log(`Ya existe el usuario "${nombre}"`)
     else if (contrasena.length < MINIMO_CONTRASENA) console.log(`La contraseña debe tener al menos ${MINIMO_CONTRASENA} caracteres`)
     else {
@@ -53,7 +55,7 @@ switch (accion) {
   case undefined:
     break
   default:
-    console.log('Uso: npm run usuarios -- [lista | agregar <usuario> <contraseña> | contrasena <usuario> <nueva> | desactivar <usuario> | activar <usuario>]')
+    console.log('Uso: npm run usuarios -- [lista | agregar <correo> <contraseña> | contrasena <correo> <nueva> | desactivar <correo> | activar <correo>]')
 }
 
 console.log('\nUsuarios del portal:')

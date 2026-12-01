@@ -1,8 +1,8 @@
 // CAPA 1 · TRANSPORTE — API de inicio de sesión del portal (RF-16).
 //
 // GUÍA DE LECTURA:
-//   POST   /api/portal/sesion  { usuario, contrasena }  -> entra; manda la cookie "sesion"
-//   GET    /api/portal/sesion                           -> { usuario } de la sesión actual (o 401)
+//   POST   /api/portal/sesion  { correo, contrasena }   -> entra; manda la cookie "sesion"
+//   GET    /api/portal/sesion                           -> { usuario } (su correo) de la sesión actual (o 401)
 //   DELETE /api/portal/sesion                           -> sale; borra la cookie
 //   La cookie es HttpOnly (el JavaScript de la página no puede leerla) y
 //   SameSite=Strict (otra página web no puede usarla).
@@ -17,8 +17,8 @@ const OCHO_HORAS_S = 8 * 60 * 60
 export async function apiSesion(req: IncomingMessage, res: ServerResponse, autenticacion: Autenticacion): Promise<void> {
   if (req.method === 'POST') {
     const cuerpo = await leerJson(req)
-    const token = autenticacion.iniciarSesion(cuerpo.usuario, cuerpo.contrasena)
-    if (!token) return responder(res, 401, { error: 'Usuario o contraseña incorrectos' })
+    const token = autenticacion.iniciarSesion(cuerpo.correo, cuerpo.contrasena)
+    if (!token) return responder(res, 401, { error: 'Correo o contraseña incorrectos' })
     res.setHeader('Set-Cookie', `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${OCHO_HORAS_S}`)
     return responder(res, 200, { usuario: autenticacion.usuarioDe(token) })
   }

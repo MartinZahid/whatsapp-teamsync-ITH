@@ -50,9 +50,9 @@ const reportes = base ? new Reportes(base) : null
 const respaldo = base ? new Respaldo(base, DB_PATH) : null
 
 // Inicio de sesión del portal (RF-16). Crea el usuario inicial si no hay ninguno:
-// ADMIN_USUARIO=... ADMIN_CONTRASENA=... npm run server
+// ADMIN_CORREO=... ADMIN_CONTRASENA=... npm run server
 const autenticacion = base ? new Autenticacion(base) : null
-autenticacion?.asegurarUsuarioInicial(process.env.ADMIN_USUARIO, process.env.ADMIN_CONTRASENA)
+autenticacion?.asegurarUsuarioInicial(process.env.ADMIN_CORREO, process.env.ADMIN_CONTRASENA)
 
 // Transporte HTTP: API para la extensión y el portal, y las páginas del portal.
 const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo, autenticacion))

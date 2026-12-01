@@ -1,6 +1,7 @@
 // CAPA 3 · DATOS — tabla `users` (usuarios del portal web).
 //
 // GUÍA DE LECTURA:
+//   La columna `username` guarda el CORREO del usuario (en minúsculas).
 //   La contraseña NUNCA se guarda en texto: aquí solo llega ya cifrada
 //   (`password_hash`, la cifra logica/autenticacion.ts).
 //   La columna `role` existe en la base, pero el portal no usa roles:
