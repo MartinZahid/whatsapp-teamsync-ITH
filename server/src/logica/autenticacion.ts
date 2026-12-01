@@ -19,6 +19,13 @@ import { buscarUsuario, contarUsuarios, crearUsuario, registrarAcceso } from '..
 const DURACION_SESION_MS = 8 * 60 * 60 * 1000 // 8 horas
 const CORREO_INICIAL = 'admin@teamsync.local'
 
+// Límite de intentos (contra quien prueba contraseñas sin parar):
+// 5 fallos del mismo correo o 20 de la misma IP en 15 min bloquean hasta que
+// el fallo más viejo de la ventana caduque. Entrar bien borra los del correo.
+const VENTANA_FALLOS_MS = 15 * 60 * 1000
+const MAX_FALLOS_CORREO = 5
+const MAX_FALLOS_IP = 20
+
 // --- Correos (también los usa la herramienta npm run usuarios) ---
 
 // " Luis@Empresa.com " -> "luis@empresa.com"
@@ -52,15 +59,38 @@ export function contrasenaCorrecta(contrasena: string, guardado: string): boolea
 export class Autenticacion {
   // token -> a quién pertenece y cuándo vence
   private readonly sesiones = new Map<string, { usuario: string; vence: number }>()
+  // "c:<correo>" o "ip:<ip>" -> instantes (ms) de los fallos recientes, del más viejo al más nuevo
+  private readonly fallos = new Map<string, number[]>()
 
   constructor(private readonly base: BaseDeDatos) {}
 
-  // Devuelve el token de la sesión nueva, o null si el usuario o la contraseña no son válidos.
-  iniciarSesion(correo: unknown, contrasena: unknown): string | null {
-    if (typeof correo !== 'string' || typeof contrasena !== 'string') return null
-    const encontrado = buscarUsuario(this.base, normalizarCorreo(correo))
-    if (!encontrado || !encontrado.activo || !contrasenaCorrecta(contrasena, encontrado.hash)) return null
+  // Segundos que faltan para poder intentar de nuevo (0 = puede intentar ya).
+  esperaPara(correo: unknown, ip: string): number {
+    const ahora = Date.now()
+    const espera = (clave: string, maximo: number): number => {
+      const lista = this.recientes(clave, ahora)
+      return lista.length >= maximo ? lista[lista.length - maximo] + VENTANA_FALLOS_MS - ahora : 0
+    }
+    const porCorreo = typeof correo === 'string' ? espera(`c:${normalizarCorreo(correo)}`, MAX_FALLOS_CORREO) : 0
+    return Math.ceil(Math.max(porCorreo, espera(`ip:${ip}`, MAX_FALLOS_IP)) / 1000)
+  }
 
+  // Devuelve el token de la sesión nueva, o null si el usuario o la contraseña no son válidos.
+  // `ip` sirve para el límite de intentos (ver esperaPara).
+  iniciarSesion(correo: unknown, contrasena: unknown, ip: string): string | null {
+    if (typeof correo !== 'string' || typeof contrasena !== 'string') {
+      this.anotarFallo(`ip:${ip}`)
+      return null
+    }
+    const nombre = normalizarCorreo(correo)
+    const encontrado = buscarUsuario(this.base, nombre)
+    if (!encontrado || !encontrado.activo || !contrasenaCorrecta(contrasena, encontrado.hash)) {
+      this.anotarFallo(`c:${nombre}`)
+      this.anotarFallo(`ip:${ip}`)
+      return null
+    }
+
+    this.fallos.delete(`c:${nombre}`)
     registrarAcceso(this.base, encontrado.id)
     const token = randomBytes(32).toString('hex')
     this.sesiones.set(token, { usuario: encontrado.usuario, vence: Date.now() + DURACION_SESION_MS })
@@ -81,6 +111,21 @@ export class Autenticacion {
 
   cerrarSesion(token: string | null): void {
     if (token) this.sesiones.delete(token)
+  }
+
+  // Fallos de esa clave dentro de la ventana (y olvida los que ya caducaron).
+  private recientes(clave: string, ahora: number): number[] {
+    const lista = (this.fallos.get(clave) ?? []).filter((t) => t > ahora - VENTANA_FALLOS_MS)
+    if (lista.length) this.fallos.set(clave, lista)
+    else this.fallos.delete(clave)
+    return lista
+  }
+
+  private anotarFallo(clave: string): void {
+    const ahora = Date.now()
+    // Si alguien prueba miles de correos distintos, se limpia lo caducado para no llenar la memoria.
+    if (this.fallos.size > 10_000) for (const c of [...this.fallos.keys()]) this.recientes(c, ahora)
+    this.fallos.set(clave, [...this.recientes(clave, ahora), ahora])
   }
 
   // Crea el primer usuario si la base todavía no tiene ninguno.
