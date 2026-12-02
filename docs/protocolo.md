@@ -107,7 +107,7 @@ página. Filtrar por agente incluye las duplicidades donde participó.
 
 | Ruta | Respuesta |
 |---|---|
-| `GET /api/portal/reportes?desde=<seg>&hasta=<seg>&agente=<id>` | `{ resumen: { segundos, sesiones, promedio, contactos, duplicidades }, porDia: [{ dia, segundos }], porHora: [{ agente, minutos: [24 valores] }], porEstado: [{ agente, atendiendo, disponible, pausado }], porAgente: [{ agente, segundos, sesiones, promedio, ayudas, duplicidades }], topContactos: [{ contacto, sinNombre, sesiones, segundos }] }` |
+| `GET /api/portal/reportes?desde=<seg>&hasta=<seg>&agente=<id>` | `{ resumen: { segundos, sesiones, promedio, contactos, duplicidades }, porDia: [{ dia, segundos }], porHora: [{ id, agente, minutos: [24 valores] }], porEstado: [{ id, agente, atendiendo, disponible, pausado }], porAgente: [{ id, agente, segundos, sesiones, promedio, ayudas, duplicidades }], topContactos: [{ contacto, sinNombre, sesiones, segundos }] }` |
 
 Todo es opcional; sin `agente` = todos. Los tiempos de atención cuentan solo
 sesiones cerradas que empezaron en el periodo. `porHora` reparte el tiempo de
@@ -115,6 +115,7 @@ cada sesión en las horas que abarcó (12:50 a 13:10 = 10 min a las 12 h y 10 a
 las 13 h). `porEstado` (segundos) mide cada cambio de estado hasta el siguiente
 del mismo agente; el último del periodo cuenta hasta el final del periodo o
 ahora. Días y horas en la hora local del equipo donde corre el servidor.
+El `id` de cada agente da su color en la página (tono = id × 137.5°).
 
 ### Respaldo (portal, pestaña Respaldo, RF-13)
 
