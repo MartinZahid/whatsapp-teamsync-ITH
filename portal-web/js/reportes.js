@@ -185,14 +185,17 @@ function pintarTablaAgentes(lista) {
 
 // ---------- Color de cada agente ----------
 
-// El color sale del número (id) del agente, que nunca cambia: cada agente gira
-// el tono 137.5° (el "ángulo dorado") respecto al anterior, así dos agentes
-// nunca quedan con colores parecidos. Saturación y luz fijas: siempre se ve
-// sobre el fondo blanco. Mismo agente = mismo color, aunque cambie el filtro.
-//   agente 1 -> 137°, agente 2 -> 275°, agente 3 -> 52°, agente 4 -> 190° ...
+// El color sale del número (id) del agente, que nunca cambia: mismo agente =
+// mismo color, aunque cambie el filtro.
+// Los primeros 8 usan una paleta probada (colores bien distintos entre sí,
+// también para personas daltónicas): agente 1 azul, 2 naranja, 3 aqua, 4 amarillo,
+// 5 rosa, 6 verde, 7 violeta, 8 rojo. Del 9 en adelante el tono gira 137.5°
+// (el "ángulo dorado") para seguir dando colores distintos.
+const PALETA_AGENTES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
+
 function colorDeAgente(id) {
-  const tono = (id * 137.5) % 360
-  return `hsl(${tono}, 65%, 36%)`   // luz 36%: hasta el amarillo tiene contraste 3:1 con el blanco
+  if (id >= 1 && id <= PALETA_AGENTES.length) return PALETA_AGENTES[id - 1]
+  return `hsl(${(id * 137.5) % 360}, 65%, 45%)`
 }
 
 // ---------- Periodo ----------
