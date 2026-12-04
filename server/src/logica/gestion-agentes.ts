@@ -34,6 +34,7 @@ export interface AgentePortal {
   estado: AgentStatus              // de la presencia en vivo
   conversacion: string | null
   atendiendoDesde: number | null   // milisegundos (Date.now())
+  inactivoDesde: number | null     // atiende sin escribir desde (ms); ya no cuenta
 }
 
 // null = todo bien; si no, el código HTTP y el mensaje para el usuario.
@@ -58,7 +59,8 @@ export class GestionAgentes {
         alta: fila.createdAt,
         estado: vivo?.status ?? 'offline',
         conversacion: vivo?.contact ?? null,
-        atendiendoDesde: vivo?.attendingSince ?? null
+        atendiendoDesde: vivo?.attendingSince ?? null,
+        inactivoDesde: vivo?.status === 'attending' ? (vivo.inactiveSince ?? null) : null
       }
     })
   }

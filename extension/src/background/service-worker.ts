@@ -40,9 +40,13 @@ let connection: ConnectionState = { status: 'disconnected', updatedAt: Date.now(
 let desiredStatus: AgentStatus = 'available'
 let requesting = false
 let currentContact: string | null = null
-// Chat en el que ya se avisó al servidor que el agente escribió (WRITING).
-// Así se manda UNA vez por chat y no en cada tecla.
+// Chat en el que ya se avisó al servidor que el agente escribió (WRITING) y
+// cuándo. Se avisa al empezar a escribir en un chat y luego como mucho una vez
+// por minuto mientras siga escribiendo (el servidor lo usa para saber si la
+// atención sigue activa), nunca en cada tecla.
 let escritoEn: string | null = null
+let escritoEnHora = 0
+const AVISO_ESCRITURA_MS = 60_000
 
 let socket: WebSocket | null = null
 let attempts = 0
@@ -294,12 +298,14 @@ async function applyStatusChange(status: AgentStatus): Promise<void> {
   emitState()
 }
 
-// El agente escribió en el chat abierto: se avisa al servidor UNA vez por chat
-// (RN-07: la duplicidad cuenta cuando dos agentes escriben en el mismo chat).
+// El agente escribió en el chat abierto: se avisa al servidor (RN-07 duplicidad
+// y actividad de la atención). Mismo chat: como mucho una vez por minuto.
 function notifyWriting(): void {
   if (!currentContact || effectiveStatus() !== 'attending') return
-  if (escritoEn === currentContact || socket?.readyState !== WebSocket.OPEN) return
+  if (socket?.readyState !== WebSocket.OPEN) return
+  if (escritoEn === currentContact && Date.now() - escritoEnHora < AVISO_ESCRITURA_MS) return
   escritoEn = currentContact
+  escritoEnHora = Date.now()
   send({ type: 'WRITING', agent: config.name, contact: currentContact })
 }
 

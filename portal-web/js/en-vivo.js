@@ -79,11 +79,14 @@ function pintar() {
 
 function filaActivo(a) {
   const estado = ESTADOS[a.estado] ?? ESTADOS.offline
+  // Chat abierto pero sin escribir: su atención ya no cuenta (el agente no lo ve).
+  const inactivo = a.estado === 'attending' && a.inactivoDesde
+  const texto = inactivo ? `${estado.texto} · inactivo ${Math.floor((Date.now() - a.inactivoDesde) / 60000)} min` : estado.texto
   return `
     <tr data-id="${a.id}">
       <td class="numero">${escapar(a.empleado)}</td>
       <td class="nombre">${escapar(a.nombre)}</td>
-      <td><span class="estado ${estado.clase}">${estado.texto}</span></td>
+      <td><span class="estado ${inactivo ? 'estado-pausado' : estado.clase}" title="${inactivo ? 'Tiene el chat abierto pero no escribe: este tiempo no cuenta como atención' : ''}">${texto}</span></td>
       <td>${a.conversacion ? escapar(a.conversacion) : '—'}</td>
       <td class="tiempo">${a.atendiendoDesde ? duracion(Date.now() - a.atendiendoDesde) : '—'}</td>
       <td class="acciones solo-gestion">

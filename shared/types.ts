@@ -24,6 +24,9 @@ export interface Agent {
   lastSeen: number     // última señal de actividad, en milisegundos (Date.now())
   requesting: boolean  // true = pidió ayuda; es independiente de su estado
   attendingSince: number | null // inicio de la atención actual; null si no atiende
+  // Solo lo usa el portal: desde cuándo (ms) el agente "atiende" sin escribir.
+  // La atención dejó de contar en la base; el agente no ve ningún cambio.
+  inactiveSince?: number | null
 }
 
 // --- Mensajes del cliente (extensión) hacia el servidor ---

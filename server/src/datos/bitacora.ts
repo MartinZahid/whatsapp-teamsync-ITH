@@ -28,6 +28,11 @@ export interface Bitacora {
   duplicidad(agentes: Agent[]): void
   // Baja del agente (lógica: la fila se conserva).
   bajaAgente(agente: Agent): void
+  // Lleva X min sin escribir: se cierra la atención en la base a la hora de su
+  // última escritura (`desde`, ms). El estado visible NO cambia.
+  atencionInactiva(agente: Agent, desde: number): void
+  // Volvió a escribir en el mismo chat: se abre una atención nueva.
+  atencionReanudada(agente: Agent): void
 }
 
 export class BitacoraNula implements Bitacora {
@@ -39,4 +44,6 @@ export class BitacoraNula implements Bitacora {
   ayuda(): void {}
   duplicidad(): void {}
   bajaAgente(): void {}
+  atencionInactiva(): void {}
+  atencionReanudada(): void {}
 }

@@ -13,6 +13,10 @@
 //   duplicidad       -> 'duplicate_alert' (status_ref NULL) + una fila en
 //                       event_participants por cada agente, con su sesión
 //   bajaAgente       -> agents.active = 0
+//   atencionInactiva -> sessions (cierra a la hora de la última escritura) +
+//                       'chat_end' (3) con detail 'inactividad'
+//   atencionReanudada-> sessions (abre) + 'chat_start' (1) con detail
+//                       'reanuda tras inactividad'
 //
 //   Cada llamada es UNA transacción. Si algo falla se avisa en consola y la
 //   presencia en tiempo real sigue funcionando (la base nunca la detiene).
@@ -160,6 +164,30 @@ export class BitacoraSqlite implements Bitacora {
     })
   }
 
+  atencionInactiva(agente: Agent, desde: number): void {
+    this.seguro('inactividad', () => {
+      const r = this.referencias(agente)
+      if (!r.sesion) return
+      // La atención termina cuando escribió por última vez (nunca antes de empezar).
+      const fin = Math.max(r.sesion.inicio, Math.floor(desde / 1000))
+      const sesion = this.cerrarSesion(r, fin)
+      this.evento(agente, 'chat_end', ID_ESTADO.paused, sesion.contacto, sesion.id, 'inactividad', fin)
+      this.fotoEstado(agente)
+    })
+  }
+
+  atencionReanudada(agente: Agent): void {
+    if (!agente.contact) return
+    this.seguro('reanuda', () => {
+      const r = this.referencias(agente)
+      if (r.sesion) return
+      const contacto = registrarContacto(this.base, agente.contact!)
+      this.abrirSesion(agente, r, contacto)
+      this.evento(agente, 'chat_start', ID_ESTADO.attending, contacto, r.sesion!.id, 'reanuda tras inactividad')
+      this.fotoEstado(agente)
+    })
+  }
+
   // --- Ayudantes privados ---
 
   // Ejecuta en transacción y atrapa errores para no tumbar el servidor.
@@ -199,9 +227,9 @@ export class BitacoraSqlite implements Bitacora {
   }
 
   // Cierra la sesión abierta y la devuelve (para ligar el chat_end).
-  private cerrarSesion(r: Referencias): { id: number; contacto: number } {
+  // `fin` (segundos) solo se pasa al cerrar por inactividad; si no, es ahora.
+  private cerrarSesion(r: Referencias, fin: number = ahora()): { id: number; contacto: number } {
     const sesion = r.sesion!
-    const fin = ahora()
     this.base.ejecutar(
       `UPDATE sessions SET ended_at = ?, duration_seconds = ?, status = 'closed' WHERE id = ?`,
       [fin, fin - sesion.inicio, sesion.id]
@@ -216,13 +244,14 @@ export class BitacoraSqlite implements Bitacora {
     estado: number | null,
     contacto: number | null,
     sesion: number | null = null,
-    detalle: string | null = null
+    detalle: string | null = null,
+    cuando: number = ahora()
   ): number {
     const r = this.referencias(agente)
     return this.base.ejecutar(
       `INSERT INTO events (session_ref, agent_ref, agent_name, type, status_ref, contact_ref, detail, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [sesion, r.agente, agente.name, tipo, estado, contacto, detalle, ahora()]
+      [sesion, r.agente, agente.name, tipo, estado, contacto, detalle, cuando]
     ).ultimoId
   }
 

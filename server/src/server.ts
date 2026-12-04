@@ -34,8 +34,13 @@ const base = DB_PATH === 'off' ? null : await BaseDeDatos.abrir(DB_PATH)
 // Bitácora: con base guarda todo en SQLite; sin base no hace nada.
 const bitacora = base ? new BitacoraSqlite(base) : new BitacoraNula()
 
+// Minutos sin escribir tras los que una atención deja de contar (aunque el chat
+// siga abierto). Variable MINUTOS_SIN_ESCRIBIR; 0 = desactivado. Por defecto 15.
+const minutosSinEscribir = Number(process.env.MINUTOS_SIN_ESCRIBIR ?? 15)
+const MS_SIN_ESCRIBIR = Number.isFinite(minutosSinEscribir) && minutosSinEscribir >= 0 ? minutosSinEscribir * 60_000 : 15 * 60_000
+
 // Lógica: registro de agentes y presencia (sala compartida). UNA sola instancia.
-const roomManager = new RoomManager(bitacora)
+const roomManager = new RoomManager(bitacora, MS_SIN_ESCRIBIR)
 
 // `setInterval` ejecuta la función cada X milisegundos, para siempre.
 // Aquí: revisa cada 5 s qué agentes dejaron de dar señal (más de 15 s).

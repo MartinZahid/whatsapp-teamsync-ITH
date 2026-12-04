@@ -42,12 +42,20 @@ export class RoomManager {
   // En qué chat ya ESCRIBIÓ cada agente (nombre normalizado). Se borra al
   // cambiar de chat o de estado. Sirve para la duplicidad (RN-07).
   private escribioEn = new Map<string, string>()
+  // Cuándo escribió por última vez cada agente en el chat que atiende (ms).
+  // Al abrir un chat empieza a contar desde ese momento.
+  private ultimaEscritura = new Map<string, number>()
 
   // La bitácora se recibe desde fuera (server.ts). Si no se da, no se guarda nada.
   // Si hay base, solo pueden conectarse los agentes dados de alta en ella.
   private readonly restringido: boolean
 
-  constructor(private readonly bitacora: Bitacora = new BitacoraNula()) {
+  // `msSinEscribir`: tras ese tiempo sin escribir, la atención deja de contar
+  // (en la base) aunque el chat siga abierto. 0 = desactivado.
+  constructor(
+    private readonly bitacora: Bitacora = new BitacoraNula(),
+    private readonly msSinEscribir: number = 15 * 60 * 1000
+  ) {
     // Al arrancar se cargan los agentes de la base como Desconectados, así la
     // lista de presencia muestra a TODO el equipo aunque nadie se haya conectado.
     const registrados = bitacora.agentesRegistrados()
@@ -126,6 +134,12 @@ export class RoomManager {
     agent.contact = contact
     if (status !== 'attending') agent.attendingSince = null
     else if (!sameChat || agent.attendingSince === null) agent.attendingSince = Date.now()
+    // Chat nuevo (o deja de atender): el reloj de "sin escribir" vuelve a empezar.
+    if (!sameChat) {
+      agent.inactiveSince = null
+      if (status === 'attending') this.ultimaEscritura.set(agent.id, Date.now())
+      else this.ultimaEscritura.delete(agent.id)
+    }
     this.bitacora.cambioDeEstado(agent, before, contactBefore, reason)
   }
 
@@ -158,6 +172,15 @@ export class RoomManager {
         return
       }
       case 'WRITING':
+        if (this.escribeEnSuChat(agent, message.contact)) {
+          this.ultimaEscritura.set(agent.id, Date.now())
+          // Estaba inactivo y volvió a escribir: la atención vuelve a contar.
+          if (agent.inactiveSince) {
+            agent.inactiveSince = null
+            this.bitacora.atencionReanudada(agent)
+            console.log(`[Servidor] ${agent.name} vuelve a escribir en: ${agent.contact}`)
+          }
+        }
         // Solo la primera vez que escribe en este chat se revisa la duplicidad.
         if (this.registrarEscritura(agent, message.contact)) this.alertDuplicate(agent)
         return
@@ -225,6 +248,7 @@ export class RoomManager {
     this.bitacora.bajaAgente(agent)
     this.agents.delete(agent.id)
     this.escribioEn.delete(agent.id)
+    this.ultimaEscritura.delete(agent.id)
     ws?.close()
     console.log(`[Servidor] Agente dado de baja: ${agent.name}`)
     this.broadcastPresence()
@@ -242,13 +266,18 @@ export class RoomManager {
   // Marca que el agente escribió en el chat que tiene abierto. Devuelve true
   // solo la PRIMERA vez por chat (para no repetir la alerta en cada mensaje).
   private registrarEscritura(agent: Agent, contact: unknown): boolean {
-    if (typeof contact !== 'string' || agent.status !== 'attending' || !agent.contact) return false
-    const key = normalizeContact(agent.contact)
-    // Debe ser el chat que el servidor sabe que tiene abierto.
-    if (!key || normalizeContact(contact) !== key) return false
+    if (!this.escribeEnSuChat(agent, contact)) return false
+    const key = normalizeContact(agent.contact!)
     if (this.escribioEn.get(agent.id) === key) return false
     this.escribioEn.set(agent.id, key)
     return true
+  }
+
+  // true si el aviso de escritura es del chat que el servidor sabe que tiene abierto.
+  private escribeEnSuChat(agent: Agent, contact: unknown): boolean {
+    if (typeof contact !== 'string' || agent.status !== 'attending' || !agent.contact) return false
+    const key = normalizeContact(agent.contact)
+    return key !== '' && normalizeContact(contact) === key
   }
 
   // Los OTROS agentes que tienen abierto el mismo chat y ya escribieron en él.
@@ -306,6 +335,15 @@ export class RoomManager {
       if (agent.status !== 'offline' && now - agent.lastSeen > HEARTBEAT_TIMEOUT_MS) {
         this.goOffline(agent, 'sin heartbeat')
         changed = true
+      } else if (this.msSinEscribir > 0 && agent.status === 'attending' && !agent.inactiveSince) {
+        // Chat abierto pero sin escribir: la atención deja de contar en la base.
+        // El agente no ve nada (su estado y su cronómetro siguen igual).
+        const ultima = this.ultimaEscritura.get(agent.id) ?? agent.attendingSince ?? now
+        if (now - ultima > this.msSinEscribir) {
+          agent.inactiveSince = ultima
+          this.bitacora.atencionInactiva(agent, ultima)
+          console.log(`[Servidor] ${agent.name} sin escribir en "${agent.contact}": la atención deja de contar`)
+        }
       }
     }
     if (changed) this.broadcastPresence()
