@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WhatsApp Team Sync",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Presencia en tiempo real para equipos de atención al cliente en WhatsApp Web.",
   "permissions": ["storage", "alarms"],
   "host_permissions": ["https://web.whatsapp.com/*"],
