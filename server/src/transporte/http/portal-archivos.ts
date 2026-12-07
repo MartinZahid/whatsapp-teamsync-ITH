@@ -45,7 +45,12 @@ export function servirPortal(ruta: string, res: ServerResponse): void {
 
   try {
     const contenido = readFileSync(archivo)
-    res.writeHead(200, { 'Content-Type': TIPOS[extname(archivo)] ?? 'application/octet-stream' })
+    res.writeHead(200, {
+      'Content-Type': TIPOS[extname(archivo)] ?? 'application/octet-stream',
+      // "no-cache": el navegador (y Cloudflare) deben preguntar si hay versión
+      // nueva antes de reusar el archivo; así un cambio del portal se ve al momento.
+      'Cache-Control': 'no-cache'
+    })
     res.end(contenido)
   } catch {
     noEncontrado(res) // no existe (o es una carpeta)

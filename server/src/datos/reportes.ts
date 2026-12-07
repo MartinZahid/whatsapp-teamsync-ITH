@@ -65,10 +65,10 @@ export function tiempoPorDia(base: BaseDeDatos, p: Periodo): { dia: string; segu
 }
 
 // Sesiones cerradas una por una (para repartir su tiempo en las 24 horas).
-export function sesionesCerradas(base: BaseDeDatos, p: Periodo): { agente: string; inicio: number; segundos: number }[] {
+export function sesionesCerradas(base: BaseDeDatos, p: Periodo): { id: number; agente: string; inicio: number; segundos: number }[] {
   const { where, params } = filtro(p, 's.started_at', SESION_DEL_AGENTE, [CERRADAS])
   return base.todas(
-    `SELECT s.agent_name AS agente, s.started_at AS inicio, s.duration_seconds AS segundos
+    `SELECT s.agent_ref AS id, s.agent_name AS agente, s.started_at AS inicio, s.duration_seconds AS segundos
      FROM sessions s ${where}`,
     params
   )
@@ -77,15 +77,15 @@ export function sesionesCerradas(base: BaseDeDatos, p: Periodo): { agente: strin
 // Tiempo en cada estado (consulta 3): cada cambio de estado dura hasta el
 // siguiente cambio del mismo agente (LEAD). El último cambio del periodo dura
 // hasta `fin` (el final del periodo o ahora).
-// -> [{ agente, estado: 1 atendiendo | 2 disponible | 3 pausado, segundos }]
+// -> [{ id, agente, estado: 1 atendiendo | 2 disponible | 3 pausado, segundos }]
 export function tiempoPorEstado(
   base: BaseDeDatos,
   p: Periodo,
   fin: number
-): { agente: string; estado: number; segundos: number }[] {
+): { id: number; agente: string; estado: number; segundos: number }[] {
   const { where, params } = filtro(p, 'e.created_at', 'e.agent_ref = ?', ['e.status_ref IS NOT NULL'])
   return base.todas(
-    `SELECT agente, estado, SUM(MIN(COALESCE(siguiente, ?), ?) - inicio) AS segundos
+    `SELECT agent_ref AS id, agente, estado, SUM(MIN(COALESCE(siguiente, ?), ?) - inicio) AS segundos
      FROM (
        SELECT e.agent_ref, e.agent_name AS agente, e.status_ref AS estado, e.created_at AS inicio,
               LEAD(e.created_at) OVER (PARTITION BY e.agent_ref ORDER BY e.created_at, e.id) AS siguiente
@@ -100,6 +100,7 @@ export function tiempoPorEstado(
 // Resumen por agente: tiempo, sesiones, ayudas pedidas y duplicidades.
 // Solo agentes con algo en el periodo.
 export function resumenPorAgente(base: BaseDeDatos, p: Periodo): {
+  id: number
   agente: string
   segundos: number
   sesiones: number
@@ -114,7 +115,7 @@ export function resumenPorAgente(base: BaseDeDatos, p: Periodo): {
 
   return base.todas(
     `SELECT * FROM (
-       SELECT a.name AS agente,
+       SELECT a.id, a.name AS agente,
          (SELECT COALESCE(SUM(s.duration_seconds), 0) FROM sessions s ${sesiones.where}) AS segundos,
          (SELECT COUNT(*) FROM sessions s ${sesiones.where}) AS sesiones,
          (SELECT COUNT(*) FROM events e ${ayudas.where}) AS ayudas,

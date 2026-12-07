@@ -6,6 +6,7 @@
 //   - Limpia el periodo y el agente que manda la pantalla.
 //   - Reparte el tiempo de cada sesión en las 24 horas del día: una atención
 //     de 12:50 a 13:10 suma 10 min a las 12 h y 10 min a las 13 h.
+//   Cada agente lleva su `id`: la página saca de él el color del agente.
 
 import type { BaseDeDatos } from '../datos/conexion.js'
 import { telefonoDe } from '../datos/contactos.js'
@@ -32,9 +33,9 @@ export interface Reporte {
     duplicidades: number      // alertas de duplicidad
   }
   porDia: { dia: string; segundos: number }[]
-  porHora: { agente: string; minutos: number[] }[]       // 24 valores: 00 h a 23 h
-  porEstado: { agente: string; atendiendo: number; disponible: number; pausado: number }[]  // segundos
-  porAgente: { agente: string; segundos: number; sesiones: number; promedio: number; ayudas: number; duplicidades: number }[]
+  porHora: { id: number; agente: string; minutos: number[] }[]       // 24 valores: 00 h a 23 h
+  porEstado: { id: number; agente: string; atendiendo: number; disponible: number; pausado: number }[]  // segundos
+  porAgente: { id: number; agente: string; segundos: number; sesiones: number; promedio: number; ayudas: number; duplicidades: number }[]
   topContactos: { contacto: string; sinNombre: boolean; sesiones: number; segundos: number }[]
 }
 
@@ -78,11 +79,12 @@ export class Reportes {
 
 // Reparte cada sesión en las horas (hora local) que abarcó.
 // -> una fila por agente, ordenadas por nombre, con 24 valores en minutos.
-function minutosPorHora(sesiones: { agente: string; inicio: number; segundos: number }[]) {
-  const porAgente = new Map<string, number[]>()
+function minutosPorHora(sesiones: { id: number; agente: string; inicio: number; segundos: number }[]) {
+  const porAgente = new Map<number, { id: number; agente: string; minutos: number[] }>()
   for (const s of sesiones) {
-    const minutos = porAgente.get(s.agente) ?? new Array<number>(24).fill(0)
-    porAgente.set(s.agente, minutos)
+    const fila = porAgente.get(s.id) ?? { id: s.id, agente: s.agente, minutos: new Array<number>(24).fill(0) }
+    porAgente.set(s.id, fila)
+    const minutos = fila.minutos
 
     let t = s.inicio
     const termina = s.inicio + s.segundos
@@ -95,20 +97,20 @@ function minutosPorHora(sesiones: { agente: string; inicio: number; segundos: nu
       t = hasta
     }
   }
-  return [...porAgente.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([agente, minutos]) => ({ agente, minutos: minutos.map((m) => Math.round(m * 10) / 10) }))
+  return [...porAgente.values()]
+    .sort((a, b) => a.agente.localeCompare(b.agente))
+    .map((a) => ({ ...a, minutos: a.minutos.map((m) => Math.round(m * 10) / 10) }))
 }
 
-// [{ agente, estado, segundos }] -> [{ agente, atendiendo, disponible, pausado }]
-function estadosPorAgente(filas: { agente: string; estado: number; segundos: number }[]) {
-  const porAgente = new Map<string, { agente: string; atendiendo: number; disponible: number; pausado: number }>()
+// [{ id, agente, estado, segundos }] -> [{ id, agente, atendiendo, disponible, pausado }]
+function estadosPorAgente(filas: { id: number; agente: string; estado: number; segundos: number }[]) {
+  const porAgente = new Map<number, { id: number; agente: string; atendiendo: number; disponible: number; pausado: number }>()
   for (const f of filas) {
-    const fila = porAgente.get(f.agente) ?? { agente: f.agente, atendiendo: 0, disponible: 0, pausado: 0 }
+    const fila = porAgente.get(f.id) ?? { id: f.id, agente: f.agente, atendiendo: 0, disponible: 0, pausado: 0 }
     if (f.estado === 1) fila.atendiendo += f.segundos
     if (f.estado === 2) fila.disponible += f.segundos
     if (f.estado === 3) fila.pausado += f.segundos
-    porAgente.set(f.agente, fila)
+    porAgente.set(f.id, fila)
   }
   return [...porAgente.values()].sort((a, b) => a.agente.localeCompare(b.agente))
 }

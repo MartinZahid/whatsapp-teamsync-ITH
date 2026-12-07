@@ -7,7 +7,7 @@
 //   1. Al abrir: periodo = últimos 7 días, agente = Todos.
 //   2. Pide los datos y llena tarjetas, gráficas y tablas. Al cambiar un
 //      filtro, vuelve a pedirlos.
-//   3. Cada agente tiene SIEMPRE el mismo color: sale de su nombre
+//   3. Cada agente tiene SIEMPRE el mismo color: sale de su id
 //      (colorDeAgente), así no cambia aunque cambie el filtro.
 
 import { listarAgentes } from './consumo/agentes.js'
@@ -83,8 +83,8 @@ function pintarHoras(porHora) {
   const series = porHora.map((a) => ({
     label: a.agente,
     data: a.minutos,
-    borderColor: colorDeAgente(a.agente),
-    backgroundColor: colorDeAgente(a.agente),
+    borderColor: colorDeAgente(a.id),
+    backgroundColor: colorDeAgente(a.id),
     borderWidth: 2,
     pointRadius: 3,
     pointHoverRadius: 6,
@@ -112,7 +112,7 @@ function pintarAgentes(porAgente) {
     'grafica-agentes',
     'bar',
     conTiempo.map((a) => a.agente),
-    [barras('Horas', conTiempo.map((a) => horas(a.segundos)), conTiempo.map((a) => colorDeAgente(a.agente)))],
+    [barras('Horas', conTiempo.map((a) => horas(a.segundos)), conTiempo.map((a) => colorDeAgente(a.id)))],
     { unidad: ' h' }
   )
 }
@@ -174,7 +174,7 @@ function pintarContactos(lista) {
 function pintarTablaAgentes(lista) {
   document.getElementById('filas-agentes').innerHTML = lista.map((a) => `
     <tr>
-      <td class="nombre"><span class="punto-agente" style="background:${colorDeAgente(a.agente)}"></span>${escapar(a.agente)}</td>
+      <td class="nombre"><span class="punto-agente" style="background:${colorDeAgente(a.id)}"></span>${escapar(a.agente)}</td>
       <td class="tiempo">${horas(a.segundos)} h</td>
       <td class="hora">${a.sesiones}</td>
       <td class="tiempo">${duracion(a.promedio)}</td>
@@ -185,37 +185,17 @@ function pintarTablaAgentes(lista) {
 
 // ---------- Color de cada agente ----------
 
-// Las 5 primeras letras del nombre se convierten en un número (hash) y de ese
-// número salen el rojo, el verde y el azul. Si el color queda muy claro (no se
-// vería sobre el fondo blanco) se oscurece poco a poco hasta que se ve bien.
-// Mismo nombre = mismo color, siempre.
-function colorDeAgente(nombre) {
-  const clave = nombre.trim().toLowerCase().slice(0, 5)
-  let hash = 0
-  for (const letra of clave) hash = (Math.imul(hash, 31) + letra.codePointAt(0)) >>> 0
-  // Mezcla los bits para que nombres parecidos ("Ana T", "Ana R") den colores distintos.
-  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0
-  hash = (hash ^ (hash >>> 16)) >>> 0
+// El color sale del número (id) del agente, que nunca cambia: mismo agente =
+// mismo color, aunque cambie el filtro.
+// Los primeros 8 usan una paleta probada (colores bien distintos entre sí,
+// también para personas daltónicas): agente 1 azul, 2 naranja, 3 aqua, 4 amarillo,
+// 5 rosa, 6 verde, 7 violeta, 8 rojo. Del 9 en adelante el tono gira 137.5°
+// (el "ángulo dorado") para seguir dando colores distintos.
+const PALETA_AGENTES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
 
-  let rojo = hash & 255
-  let verde = (hash >>> 8) & 255
-  let azul = (hash >>> 16) & 255
-  while (contrasteConBlanco(rojo, verde, azul) < 3) {   // 3:1 = mínimo para que una línea se vea
-    rojo = Math.floor(rojo * 0.9)
-    verde = Math.floor(verde * 0.9)
-    azul = Math.floor(azul * 0.9)
-  }
-  return `rgb(${rojo}, ${verde}, ${azul})`
-}
-
-// Contraste de un color contra el blanco (1 = igual de claro, 21 = negro).
-function contrasteConBlanco(r, g, b) {
-  const canal = (c) => {
-    const v = c / 255
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  }
-  const luz = 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
-  return 1.05 / (luz + 0.05)
+function colorDeAgente(id) {
+  if (id >= 1 && id <= PALETA_AGENTES.length) return PALETA_AGENTES[id - 1]
+  return `hsl(${(id * 137.5) % 360}, 65%, 45%)`
 }
 
 // ---------- Periodo ----------
