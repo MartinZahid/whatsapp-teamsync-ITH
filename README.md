@@ -26,6 +26,7 @@ npm install
   La primera vez crea el usuario inicial: `ADMIN_CORREO` y `ADMIN_CONTRASENA` si se definen; si no, `admin@teamsync.local` con una contraseña al azar que aparece en la consola.
 - `npm run agentes -- alta "Ana Torres"` — da de alta agentes (también `baja` y `lista`). Detén el servidor antes: sql.js guarda la base en memoria y sobrescribiría el cambio.
 - `npm run usuarios -- agregar luis@empresa.com 1234` — usuarios del portal (también `lista`, `contrasena <correo> <nueva>`, `desactivar` y `activar`). Detén el servidor antes, igual que con agentes.
+- `npm test` — compila el servidor y corre todas las pruebas: las unitarias de `RoomManager` (RN-01 a RN-07) y las de `tests/e2e`. Solo las unitarias: `npm run test:unitarias`. Si dan resultados raros, borra la carpeta `server/dist` y vuelve a correrlas.
 - `npm run dev:server` — compila el servidor en modo vigilancia.
 - `npm run build:extension` — compila la extensión en `extension/dist`.
 - `npm run typecheck:extension` — revisa los tipos de la extensión.
@@ -45,6 +46,8 @@ server/
     logica/
       room-manager.ts  # Lógica: registro de agentes y presencia
     datos/           # Datos: SQLite (sql.js) y bitácora
+    pruebas/
+      room-manager.test.ts  # Pruebas unitarias (npm run test:unitarias)
     herramientas/
       agentes.ts     # npm run agentes (alta / baja / lista)
       usuarios.ts    # npm run usuarios (usuarios del portal)

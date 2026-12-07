@@ -12,7 +12,8 @@
     "build:extension": "vite build -c extension/vite.config.ts && vite build -c extension/vite.content.config.ts",
     "typecheck:extension": "tsc -p extension/tsconfig.json",
     "dev:extension": "vite build -c extension/vite.config.ts --watch",
-    "test": "npm run build:server && node --test \"tests/**/*.test.mjs\""
+    "test": "npm run build:server && node --test server/dist/server/src/pruebas/room-manager.test.js \"tests/**/*.test.mjs\"",
+    "test:unitarias": "npm run build:server && node --test server/dist/server/src/pruebas/room-manager.test.js"
   },
   "dependencies": {
     "sql.js": "^1.16.0",

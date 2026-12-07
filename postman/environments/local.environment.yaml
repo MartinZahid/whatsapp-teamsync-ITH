@@ -1,0 +1,9 @@
+name: Local
+values:
+  - key: base_url
+    value: 'http://localhost:3001'
+  - key: correo
+    value: ''
+  - key: contrasena
+    value: ''
+    type: secret
