@@ -69,6 +69,15 @@ páginas del portal redirigen a `login.html`. La extensión (`GET /api/agentes`
 y el WebSocket) no usa sesión. Contraseñas cifradas con scrypt y sal aleatoria.
 Sin roles: todo usuario que entra puede usar todo el portal (ADR-005).
 
+### Usuarios del portal
+
+Los mismos usuarios que maneja `npm run usuarios`, pero por API (requiere sesión).
+
+| Ruta | Cuerpo | Respuesta |
+|---|---|---|
+| `GET /api/portal/usuarios` | — | `[{ correo, activo, ultimoAcceso }]` (segundos Unix o `null`). Nunca incluye la contraseña. |
+| `POST /api/portal/usuarios` | `{ correo, contrasena }` | `201 { correo }` (en minúsculas); `400` correo inválido o contraseña de menos de 4 caracteres; `409` si ya existe. |
+
 ### Gestión de agentes (portal, pestaña En vivo)
 
 El número de empleado se guarda en `agents.agent_id`. Los errores responden
