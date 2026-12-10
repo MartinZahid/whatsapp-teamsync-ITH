@@ -39,25 +39,25 @@
   <main class="ancho contenido" id="en-vivo">
     <div class="fila-titulo">
       <h1>Estado del equipo</h1>
-      <span class="nota" id="ultima-actualizacion">Se actualiza solo · hace 2 s</span>
+      <span class="nota" id="ultima-actualizacion">Cargando…</span>
     </div>
 
     <div class="resumen">
       <div class="tarjeta-resumen destacada">
         <span>Conectados</span>
-        <strong id="total-conectados">4</strong>
+        <strong id="total-conectados">—</strong>
       </div>
       <div class="tarjeta-resumen">
         <span>Atendiendo</span>
-        <strong class="texto-atendiendo" id="total-atendiendo">2</strong>
+        <strong class="texto-atendiendo" id="total-atendiendo">—</strong>
       </div>
       <div class="tarjeta-resumen">
         <span>Disponibles</span>
-        <strong class="texto-disponible" id="total-disponibles">1</strong>
+        <strong class="texto-disponible" id="total-disponibles">—</strong>
       </div>
       <div class="tarjeta-resumen">
         <span>Pausados</span>
-        <strong class="texto-pausado" id="total-pausados">1</strong>
+        <strong class="texto-pausado" id="total-pausados">—</strong>
       </div>
     </div>
 
@@ -66,8 +66,8 @@
         <div class="titulo-con-filtro">
           <h2>Agentes</h2>
           <div class="filtro" role="group" aria-label="Filtrar agentes">
-            <button type="button" id="ver-activos" aria-pressed="true">Activos · <span id="total-activos">5</span></button>
-            <button type="button" id="ver-inactivos" aria-pressed="false">Inactivos · <span id="total-inactivos">2</span></button>
+            <button type="button" id="ver-activos" aria-pressed="true">Activos · <span id="total-activos">—</span></button>
+            <button type="button" id="ver-inactivos" aria-pressed="false">Inactivos · <span id="total-inactivos">—</span></button>
           </div>
         </div>
         <button class="boton solo-gestion" type="button" id="abrir-agregar">
@@ -76,8 +76,8 @@
         </button>
       </div>
 
-      <!-- Tabla de activos. Las filas de abajo son de ejemplo: js/en-vivo.js las
-           reemplaza con los agentes del servidor (cada fila guarda su id en data-id). -->
+      <!-- Tabla de activos. Mientras llega la respuesta dice "Cargando…": js/en-vivo.js
+           pone los agentes del servidor (cada fila guarda su id en data-id). -->
       <div class="contenedor-tabla" id="tabla-activos">
         <table class="tabla">
           <thead>
@@ -91,36 +91,7 @@
             </tr>
           </thead>
           <tbody id="filas-activos">
-            <tr data-empleado="1002" data-nombre="Ana Torres">
-              <td class="numero">1002</td>
-              <td class="nombre">Ana Torres</td>
-              <td><span class="estado estado-atendiendo">Atendiendo</span></td>
-              <td>Laura Méndez</td>
-              <td class="tiempo">00:12:48</td>
-              <td class="acciones solo-gestion">
-                <button class="boton-icono" type="button" data-accion="editar" aria-label="Editar a Ana Torres">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </button>
-                <button class="boton-icono" type="button" data-accion="eliminar" aria-label="Eliminar a Ana Torres">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                </button>
-              </td>
-            </tr>
-            <tr data-empleado="1007" data-nombre="Pedro Sánchez">
-              <td class="numero">1007</td>
-              <td class="nombre">Pedro Sánchez</td>
-              <td><span class="estado estado-disponible">Disponible</span></td>
-              <td>—</td>
-              <td class="tiempo">—</td>
-              <td class="acciones solo-gestion">
-                <button class="boton-icono" type="button" data-accion="editar" aria-label="Editar a Pedro Sánchez">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </button>
-                <button class="boton-icono" type="button" data-accion="eliminar" aria-label="Eliminar a Pedro Sánchez">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                </button>
-              </td>
-            </tr>
+            <tr><td colspan="6" class="nota">Cargando agentes…</td></tr>
           </tbody>
         </table>
       </div>
@@ -138,54 +109,26 @@
             </tr>
           </thead>
           <tbody id="filas-inactivos">
-            <tr data-empleado="1003" data-nombre="Karla Núñez">
-              <td class="numero">1003</td>
-              <td class="nombre">Karla Núñez</td>
-              <td><span class="estado estado-inactivo">Inactivo</span></td>
-              <td>10/08/2026</td>
-              <td class="acciones solo-gestion">
-                <button class="boton-icono" type="button" data-accion="editar" aria-label="Editar a Karla Núñez">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </button>
-                <button class="boton boton-secundario" type="button" data-accion="reactivar">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>
-                  Reactivar
-                </button>
-              </td>
-            </tr>
+            <tr><td colspan="5" class="nota">Cargando agentes…</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Avisos. Los de abajo son de ejemplo: js/en-vivo.js los reemplaza con
-         quién pide ayuda ahora y las alertas de duplicidad de hoy. -->
+    <!-- Avisos. js/en-vivo.js pone quién pide ayuda ahora y las alertas de
+         duplicidad de hoy (mientras tanto dicen "Cargando…"). -->
     <div class="avisos">
       <section>
         <h2>Solicitudes de ayuda</h2>
         <div id="lista-ayuda">
-          <div class="aviso aviso-ayuda">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
-            <div>
-              <strong>Luis Ramírez</strong>
-              <span>Atendiendo a Carlos Peña</span>
-            </div>
-            <time>11:42</time>
-          </div>
+          <p class="nota">Cargando…</p>
         </div>
       </section>
 
       <section>
         <h2>Alertas de duplicidad</h2>
         <div id="lista-duplicidad">
-          <div class="aviso aviso-duplicidad">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
-            <div>
-              <strong>Carlos Peña</strong>
-              <span>Ana Torres y Luis Ramírez en el mismo chat</span>
-            </div>
-            <time>11:35</time>
-          </div>
+          <p class="nota">Cargando…</p>
         </div>
       </section>
     </div>
