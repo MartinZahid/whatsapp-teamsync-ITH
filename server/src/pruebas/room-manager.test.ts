@@ -321,7 +321,31 @@ test('RN-07: escribir en un chat distinto al que tiene abierto no cuenta', () =>
   assert.equal(alertas(ws.Luis).length, 0)
 })
 
-test('RN-07: quien escribió hace más de 2 min y solo dejó el chat abierto no cuenta', () => {
+test('RN-07: escribir con 3 s de diferencia es "a la vez": sí avisa', () => {
+  const { room, id, ws } = sala(['Ana', 'Luis'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Luis, { type: 'ATTENDING', agent: 'Luis', contact: 'Juan Pérez' })
+  room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+  avanzar(3_000)
+  room.handleMessage(id.Luis, { type: 'WRITING', agent: 'Luis', contact: 'Juan Pérez' })
+
+  assert.equal(alertas(ws.Ana).length, 1)
+  assert.equal(alertas(ws.Luis).length, 1)
+})
+
+test('RN-07: escribir con 10 s de diferencia no es "a la vez": no avisa', () => {
+  const { room, id, ws } = sala(['Ana', 'Luis'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Luis, { type: 'ATTENDING', agent: 'Luis', contact: 'Juan Pérez' })
+  room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+  avanzar(10_000)
+  room.handleMessage(id.Luis, { type: 'WRITING', agent: 'Luis', contact: 'Juan Pérez' })
+
+  assert.equal(alertas(ws.Ana).length, 0)
+  assert.equal(alertas(ws.Luis).length, 0)
+})
+
+test('RN-07: quien escribió hace rato y solo dejó el chat abierto no cuenta', () => {
   const { room, id, ws } = sala(['Ana', 'Luis'])
   room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
   room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })

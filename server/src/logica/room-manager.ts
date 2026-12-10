@@ -10,8 +10,8 @@
 //     2. Envía mensajes (atiende, pausa, etc.)  -> handleMessage()
 //     3. Al cerrar la pestaña                   -> disconnect()
 //     4. Si deja de dar señal (heartbeat)       -> checkHeartbeats()
-//     5. Duplicidad (RN-07): cuando DOS agentes ESCRIBEN en el mismo chat con
-//        menos de 2 min de diferencia -> alertDuplicate() (una vez por chat)
+//     5. Duplicidad (RN-07): cuando DOS agentes ESCRIBEN en el mismo chat al
+//        mismo tiempo (menos de 5 s) -> alertDuplicate() (una vez por chat)
 //   Cada cambio termina llamando a broadcastPresence(), que reenvía la lista
 //   completa de agentes a TODOS los conectados.
 
@@ -31,10 +31,10 @@ import { BitacoraNula, type Bitacora } from '../datos/bitacora.js'
 // La extensión manda señal cada 5 s mientras WhatsApp está abierto.
 const HEARTBEAT_TIMEOUT_MS = 15000
 
-// Duplicidad (RN-07): la escritura del otro agente cuenta si fue en los
-// últimos 2 min. Así no salta el aviso por alguien que escribió hace rato y
-// solo dejó el chat abierto.
-const VENTANA_DUPLICIDAD_MS = 2 * 60 * 1000
+// Duplicidad (RN-07): solo cuenta si el otro agente escribió en los últimos
+// 5 s, es decir, si están escribiendo AL MISMO TIEMPO. Mientras alguien teclea,
+// la extensión avisa cada 2 s, así que su última escritura nunca tiene más de 2 s.
+const VENTANA_DUPLICIDAD_MS = 5 * 1000
 
 // `Map<clave, valor>` = diccionario: busca por clave en tiempo constante.
 // Aquí la clave es el id interno del agente.

@@ -41,12 +41,12 @@ let desiredStatus: AgentStatus = 'available'
 let requesting = false
 let currentContact: string | null = null
 // Chat en el que ya se avisó al servidor que el agente escribió (WRITING) y
-// cuándo. Se avisa al empezar a escribir en un chat y luego como mucho una vez
-// por minuto mientras siga escribiendo (el servidor lo usa para saber si la
-// atención sigue activa), nunca en cada tecla.
+// cuándo. Mientras siga escribiendo se avisa como mucho cada 2 s (el servidor
+// lo usa para la duplicidad "a la vez" y para saber si la atención sigue
+// activa), nunca en cada tecla.
 let escritoEn: string | null = null
 let escritoEnHora = 0
-const AVISO_ESCRITURA_MS = 60_000
+const AVISO_ESCRITURA_MS = 2000
 
 let socket: WebSocket | null = null
 let attempts = 0
@@ -299,7 +299,7 @@ async function applyStatusChange(status: AgentStatus): Promise<void> {
 }
 
 // El agente escribió en el chat abierto: se avisa al servidor (RN-07 duplicidad
-// y actividad de la atención). Mismo chat: como mucho una vez por minuto.
+// y actividad de la atención). Mismo chat: como mucho una vez cada 2 s.
 function notifyWriting(): void {
   if (!currentContact || effectiveStatus() !== 'attending') return
   if (socket?.readyState !== WebSocket.OPEN) return

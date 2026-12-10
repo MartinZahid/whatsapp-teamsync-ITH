@@ -8,9 +8,9 @@
 
 // Caja donde se escribe el mensaje (abajo del chat).
 const CAJA_DE_MENSAJE = 'footer [contenteditable="true"]'
-// No avisar más de una vez cada 5 s (el service worker además manda solo
-// UN aviso por chat al servidor).
-const ESPERA_MS = 5000
+// Mientras se escribe, avisar como mucho cada 2 s (no en cada tecla). El
+// servidor considera "escribiendo a la vez" a quien escribió en los últimos 5 s.
+const ESPERA_MS = 2000
 
 export interface Escritura {
   // Al cambiar de chat: permite avisar de inmediato en el chat nuevo.
