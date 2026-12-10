@@ -1,0 +1,7 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/api/portal/historial/eventos?pagina=1'
+order: 2000
+queryParams:
+  - key: pagina
+    value: '1'

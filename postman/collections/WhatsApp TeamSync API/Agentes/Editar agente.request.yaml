@@ -1,0 +1,16 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/api/portal/agentes/:id'
+order: 3000
+pathVariables:
+  - key: id
+    value: '1'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "empleado": "E001",
+      "nombre": "Nombre Editado"
+    }

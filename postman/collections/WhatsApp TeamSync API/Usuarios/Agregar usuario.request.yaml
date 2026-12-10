@@ -1,0 +1,13 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/api/portal/usuarios'
+order: 2000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "correo": "nuevo@ejemplo.com",
+      "contrasena": "cambiar-esta-contrasena"
+    }

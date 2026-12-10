@@ -1,0 +1,7 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/api/portal/historial/sesiones?pagina=1'
+order: 1000
+queryParams:
+  - key: pagina
+    value: '1'

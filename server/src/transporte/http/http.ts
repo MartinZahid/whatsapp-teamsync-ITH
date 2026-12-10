@@ -13,6 +13,7 @@
 //   /api/portal/contactos...  -> api/contactos.ts  (lista y editar nombre)
 //   /api/portal/reportes      -> api/reportes.ts   (tarjetas y gráficas)
 //   /api/portal/respaldo...   -> api/respaldo.ts   (exportar JSON y la base)
+//   /api/portal/usuarios      -> api/usuarios.ts   (usuarios del portal: lista y alta)
 //   cualquier otro GET        -> portal-archivos.ts (páginas de portal-web/)
 //   Para agregar una API nueva: crear api/<recurso>.ts y agregar aquí su `if`.
 //   Cualquier error inesperado responde 500 y el servidor sigue funcionando.
@@ -25,7 +26,9 @@ import type { GestionAgentes } from '../../logica/gestion-agentes.js'
 import type { Historial } from '../../logica/historial.js'
 import type { Reportes } from '../../logica/reportes.js'
 import type { Respaldo } from '../../logica/respaldo.js'
+import type { GestionUsuarios } from '../../logica/usuarios.js'
 import { apiAgentes } from './api/agentes.js'
+import { apiUsuarios } from './api/usuarios.js'
 import { apiAvisos } from './api/avisos.js'
 import { apiContactos } from './api/contactos.js'
 import { apiExtensionAgentes, type FuenteAgentes } from './api/extension.js'
@@ -45,7 +48,8 @@ export function crearManejadorHttp(
   contactos: Contactos | null,
   reportes: Reportes | null,
   respaldo: Respaldo | null,
-  autenticacion: Autenticacion | null
+  autenticacion: Autenticacion | null,
+  usuarios: GestionUsuarios | null = null
 ) {
   return (req: IncomingMessage, res: ServerResponse): void => {
     // Red de seguridad: un error inesperado en cualquier ruta responde 500
@@ -84,6 +88,11 @@ export function crearManejadorHttp(
       if (ruta.startsWith('/api/portal/agentes')) {
         // Leer el cuerpo es asíncrono; un error inesperado responde 500.
         apiAgentes(req, res, ruta, gestion).catch(errorDelServidor)
+        return
+      }
+
+      if (ruta.startsWith('/api/portal/usuarios')) {
+        apiUsuarios(req, res, ruta, usuarios).catch(errorDelServidor)
         return
       }
 
