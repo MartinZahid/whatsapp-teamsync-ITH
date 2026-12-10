@@ -67,6 +67,12 @@ class BitacoraFalsa implements Bitacora {
   bajaAgente(agente: Agent): void {
     this.llamadas.push(`baja ${agente.name}`)
   }
+  atencionInactiva(agente: Agent, desde: number): void {
+    this.llamadas.push(`${agente.name}: inactiva desde ${desde}`)
+  }
+  atencionReanudada(agente: Agent): void {
+    this.llamadas.push(`${agente.name}: reanuda`)
+  }
 }
 
 // --- Reloj controlado y consola en silencio ---
@@ -313,6 +319,97 @@ test('RN-07: escribir en un chat distinto al que tiene abierto no cuenta', () =>
 
   assert.equal(alertas(ws.Ana).length, 0)
   assert.equal(alertas(ws.Luis).length, 0)
+})
+
+test('RN-07: quien escribió hace más de 2 min y solo dejó el chat abierto no cuenta', () => {
+  const { room, id, ws } = sala(['Ana', 'Luis'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+
+  avanzar(3 * 60_000) // Ana ya no escribe, pero sigue con el chat abierto
+  room.handleMessage(id.Ana, { type: 'HEARTBEAT', agent: 'Ana' })
+  room.handleMessage(id.Luis, { type: 'ATTENDING', agent: 'Luis', contact: 'Juan Pérez' })
+  room.handleMessage(id.Luis, { type: 'WRITING', agent: 'Luis', contact: 'Juan Pérez' })
+
+  assert.equal(alertas(ws.Ana).length, 0)
+  assert.equal(alertas(ws.Luis).length, 0)
+})
+
+test('RN-07: si los dos siguen escribiendo, el aviso sale una sola vez en ese chat', () => {
+  const { room, id, ws } = sala(['Ana', 'Luis'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Luis, { type: 'ATTENDING', agent: 'Luis', contact: 'Juan Pérez' })
+  for (let minuto = 0; minuto < 5; minuto++) {
+    room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+    room.handleMessage(id.Luis, { type: 'WRITING', agent: 'Luis', contact: 'Juan Pérez' })
+    avanzar(60_000)
+    room.handleMessage(id.Ana, { type: 'HEARTBEAT', agent: 'Ana' })
+    room.handleMessage(id.Luis, { type: 'HEARTBEAT', agent: 'Luis' })
+  }
+  assert.equal(alertas(ws.Ana).length, 1)
+  assert.equal(alertas(ws.Luis).length, 1)
+})
+
+test('RN-07: si uno cambia de chat y vuelven a coincidir, se avisa de nuevo', () => {
+  const { room, id, ws } = sala(['Ana', 'Luis'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Luis, { type: 'ATTENDING', agent: 'Luis', contact: 'Juan Pérez' })
+  room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Luis, { type: 'WRITING', agent: 'Luis', contact: 'Juan Pérez' })
+
+  room.handleMessage(id.Luis, { type: 'ATTENDING', agent: 'Luis', contact: 'María López' })
+  room.handleMessage(id.Luis, { type: 'ATTENDING', agent: 'Luis', contact: 'Juan Pérez' })
+  room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Luis, { type: 'WRITING', agent: 'Luis', contact: 'Juan Pérez' })
+
+  assert.equal(alertas(ws.Luis).length, 2)
+})
+
+// ======================= Inactividad: chat abierto sin escribir =======================
+
+// Mantiene vivo al agente (heartbeat) mientras avanza el reloj de minuto en minuto.
+function esperarMinutos(room: RoomManager, idAgente: string, nombre: string, minutos: number) {
+  for (let i = 0; i < minutos; i++) {
+    avanzar(60_000)
+    room.handleMessage(idAgente, { type: 'HEARTBEAT', agent: nombre })
+    room.checkHeartbeats()
+  }
+}
+
+test('Inactividad: 15 min sin escribir deja de contar, pero el agente sigue viéndose Atendiendo', () => {
+  const { room, id, agente, bitacora } = sala(['Ana'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+  const ultimaEscritura = tiempo
+
+  esperarMinutos(room, id.Ana, 'Ana', 14)
+  assert.equal(agente('Ana').inactiveSince ?? null, null)
+
+  esperarMinutos(room, id.Ana, 'Ana', 2)
+  assert.equal(agente('Ana').status, 'attending') // lo que ve el agente no cambia
+  assert.equal(agente('Ana').inactiveSince, ultimaEscritura)
+  assert.ok(bitacora.llamadas.includes(`Ana: inactiva desde ${ultimaEscritura}`))
+})
+
+test('Inactividad: al volver a escribir en el mismo chat la atención vuelve a contar', () => {
+  const { room, id, agente, bitacora } = sala(['Ana'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  esperarMinutos(room, id.Ana, 'Ana', 16)
+  assert.ok(agente('Ana').inactiveSince)
+
+  room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+  assert.equal(agente('Ana').inactiveSince, null)
+  assert.equal(bitacora.llamadas.at(-1), 'Ana: reanuda')
+})
+
+test('Inactividad: escribir cada pocos minutos la mantiene activa', () => {
+  const { room, id, agente } = sala(['Ana'])
+  room.handleMessage(id.Ana, { type: 'ATTENDING', agent: 'Ana', contact: 'Juan Pérez' })
+  for (let i = 0; i < 6; i++) {
+    esperarMinutos(room, id.Ana, 'Ana', 10)
+    room.handleMessage(id.Ana, { type: 'WRITING', agent: 'Ana', contact: 'Juan Pérez' })
+  }
+  assert.equal(agente('Ana').inactiveSince ?? null, null)
 })
 
 // ======================= Agentes dados de alta =======================

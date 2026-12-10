@@ -10,8 +10,8 @@
 //     2. Envía mensajes (atiende, pausa, etc.)  -> handleMessage()
 //     3. Al cerrar la pestaña                   -> disconnect()
 //     4. Si deja de dar señal (heartbeat)       -> checkHeartbeats()
-//     5. Duplicidad (RN-07): cuando DOS agentes ESCRIBEN en el mismo chat
-//        -> registrarEscritura() + alertDuplicate()
+//     5. Duplicidad (RN-07): cuando DOS agentes ESCRIBEN en el mismo chat con
+//        menos de 2 min de diferencia -> alertDuplicate() (una vez por chat)
 //   Cada cambio termina llamando a broadcastPresence(), que reenvía la lista
 //   completa de agentes a TODOS los conectados.
 
@@ -31,6 +31,11 @@ import { BitacoraNula, type Bitacora } from '../datos/bitacora.js'
 // La extensión manda señal cada 5 s mientras WhatsApp está abierto.
 const HEARTBEAT_TIMEOUT_MS = 15000
 
+// Duplicidad (RN-07): la escritura del otro agente cuenta si fue en los
+// últimos 2 min. Así no salta el aviso por alguien que escribió hace rato y
+// solo dejó el chat abierto.
+const VENTANA_DUPLICIDAD_MS = 2 * 60 * 1000
+
 // `Map<clave, valor>` = diccionario: busca por clave en tiempo constante.
 // Aquí la clave es el id interno del agente.
 export class RoomManager {
@@ -42,6 +47,9 @@ export class RoomManager {
   // En qué chat ya ESCRIBIÓ cada agente (nombre normalizado). Se borra al
   // cambiar de chat o de estado. Sirve para la duplicidad (RN-07).
   private escribioEn = new Map<string, string>()
+  // Chat en el que ya se le avisó de duplicidad a cada agente: no se repite
+  // mientras siga en ese chat. Se borra al cambiar de chat o de estado.
+  private alertadoEn = new Map<string, string>()
   // Cuándo escribió por última vez cada agente en el chat que atiende (ms).
   // Al abrir un chat empieza a contar desde ese momento.
   private ultimaEscritura = new Map<string, number>()
@@ -129,7 +137,10 @@ export class RoomManager {
     const contactBefore = agent.contact
     const sameChat = agent.status === 'attending' && status === 'attending' && agent.contact === contact
     // Si deja el chat (o cambia a otro), ya no cuenta que haya escrito en él.
-    if (!sameChat) this.escribioEn.delete(agent.id)
+    if (!sameChat) {
+      this.escribioEn.delete(agent.id)
+      this.alertadoEn.delete(agent.id)
+    }
     agent.status = status
     agent.contact = contact
     if (status !== 'attending') agent.attendingSince = null
@@ -180,9 +191,9 @@ export class RoomManager {
             this.bitacora.atencionReanudada(agent)
             console.log(`[Servidor] ${agent.name} vuelve a escribir en: ${agent.contact}`)
           }
+          this.escribioEn.set(agent.id, normalizeContact(agent.contact!))
+          this.alertDuplicate(agent)
         }
-        // Solo la primera vez que escribe en este chat se revisa la duplicidad.
-        if (this.registrarEscritura(agent, message.contact)) this.alertDuplicate(agent)
         return
       case 'AVAILABLE':
         this.setStatus(agent, 'available')
@@ -248,6 +259,7 @@ export class RoomManager {
     this.bitacora.bajaAgente(agent)
     this.agents.delete(agent.id)
     this.escribioEn.delete(agent.id)
+    this.alertadoEn.delete(agent.id)
     this.ultimaEscritura.delete(agent.id)
     ws?.close()
     console.log(`[Servidor] Agente dado de baja: ${agent.name}`)
@@ -263,16 +275,6 @@ export class RoomManager {
     }
   }
 
-  // Marca que el agente escribió en el chat que tiene abierto. Devuelve true
-  // solo la PRIMERA vez por chat (para no repetir la alerta en cada mensaje).
-  private registrarEscritura(agent: Agent, contact: unknown): boolean {
-    if (!this.escribeEnSuChat(agent, contact)) return false
-    const key = normalizeContact(agent.contact!)
-    if (this.escribioEn.get(agent.id) === key) return false
-    this.escribioEn.set(agent.id, key)
-    return true
-  }
-
   // true si el aviso de escritura es del chat que el servidor sabe que tiene abierto.
   private escribeEnSuChat(agent: Agent, contact: unknown): boolean {
     if (typeof contact !== 'string' || agent.status !== 'attending' || !agent.contact) return false
@@ -280,20 +282,27 @@ export class RoomManager {
     return key !== '' && normalizeContact(contact) === key
   }
 
-  // Los OTROS agentes que tienen abierto el mismo chat y ya escribieron en él.
+  // Los OTROS agentes que tienen abierto el mismo chat y escribieron en él
+  // HACE POCO (VENTANA_DUPLICIDAD_MS). Quien escribió hace rato y dejó el chat
+  // abierto ya no cuenta.
   private otrosQueEscribieron(agent: Agent): Agent[] {
     const key = this.escribioEn.get(agent.id)
     if (!key) return []
+    const ahora = Date.now()
     return this.getAllAgents().filter(
       (other) =>
         other.id !== agent.id &&
         other.status === 'attending' &&
-        this.escribioEn.get(other.id) === key
+        this.escribioEn.get(other.id) === key &&
+        ahora - (this.ultimaEscritura.get(other.id) ?? 0) < VENTANA_DUPLICIDAD_MS
     )
   }
 
-  // RN-07: dos o más agentes ESCRIBIERON en el mismo chat. Avisa SOLO a ellos.
+  // RN-07: dos o más agentes ESCRIBIERON en el mismo chat. Avisa SOLO a ellos,
+  // y una sola vez por chat (si ya se le avisó en este chat, no se repite).
   private alertDuplicate(agent: Agent): void {
+    const key = this.escribioEn.get(agent.id)
+    if (!key || this.alertadoEn.get(agent.id) === key) return
     const others = this.otrosQueEscribieron(agent)
     if (others.length === 0 || !agent.contact) return
 
@@ -308,7 +317,10 @@ export class RoomManager {
       `[Servidor] Atención duplicada en "${agent.contact}": ${alert.agents.map((a) => a.name).join(', ')}`
     )
     this.bitacora.duplicidad(involucrados)
-    for (const a of involucrados) this.sendTo(a.id, alert)
+    for (const a of involucrados) {
+      this.alertadoEn.set(a.id, normalizeContact(agent.contact))
+      this.sendTo(a.id, alert)
+    }
   }
 
   // Marca al agente como desconectado cuando se cierra SU conexión actual.
