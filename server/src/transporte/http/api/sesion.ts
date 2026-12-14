@@ -28,12 +28,13 @@ export async function apiSesion(req: IncomingMessage, res: ServerResponse, auten
     // "Secure" solo si llegó por HTTPS (túnel/proxy): en http:// local el navegador la descartaría.
     const segura = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''
     res.setHeader('Set-Cookie', `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${OCHO_HORAS_S}${segura}`)
-    return responder(res, 200, { usuario: autenticacion.usuarioDe(token) })
+    return responder(res, 200, autenticacion.sesionDe(token))
   }
 
   if (req.method === 'GET') {
-    const usuario = autenticacion.usuarioDe(tokenDe(req))
-    return usuario ? responder(res, 200, { usuario }) : responder(res, 401, { error: 'Inicia sesión' })
+    // { usuario, rol }: el portal usa el rol para ocultar lo que no puede hacer.
+    const sesion = autenticacion.sesionDe(tokenDe(req))
+    return sesion ? responder(res, 200, sesion) : responder(res, 401, { error: 'Inicia sesión' })
   }
 
   if (req.method === 'DELETE') {

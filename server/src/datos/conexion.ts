@@ -9,15 +9,16 @@
 //   El guardado es ATÓMICO: se escribe un archivo temporal y luego se
 //   renombra, para que un corte a la mitad no deje el .db dañado.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import initSqlJs, { type Database, type SqlValue } from 'sql.js'
-import { ESQUEMA } from './esquema.js'
+import { ESQUEMA, MIGRACION_V2 } from './esquema.js'
 
 
-// Versión del esquema guardada en PRAGMA user_version (1 = las 8 tablas).
+// Versión del esquema guardada en PRAGMA user_version.
+//   1 = las 8 tablas · 2 = + tabla `roles` (users.role_ref)
 // Si el esquema cambia, se sube este número y se agrega una migración.
-const VERSION_ESQUEMA = 1
+const VERSION_ESQUEMA = 2
 const INTERVALO_GUARDADO_MS = 2000
 
 
@@ -46,7 +47,8 @@ export class BaseDeDatos {
     return base
   }
 
-  // Crea las tablas si la base es nueva; si ya tiene versión, la respeta.
+  // Crea las tablas si la base es nueva; si viene de una versión anterior, la
+  // migra; si es de una versión más nueva, no la toca.
   private prepararEsquema(): void {
     const version = this.db.exec('PRAGMA user_version;')[0].values[0][0] as number
     if (version === 0) {
@@ -55,7 +57,21 @@ export class BaseDeDatos {
       this.marcarCambio()
     } else if (version > VERSION_ESQUEMA) {
       throw new Error(`La base tiene la versión ${version}; este servidor solo conoce hasta la ${VERSION_ESQUEMA}`)
+    } else if (version === 1) {
+      this.migrarAV2()
     }
+  }
+
+  // v1 -> v2 (roles en tabla aparte). Antes se copia el archivo tal como está
+  // (<base>.antes-v2) y todo corre en UNA transacción: si algo falla, la base
+  // queda como estaba y el servidor no arranca.
+  private migrarAV2(): void {
+    if (this.ruta && existsSync(this.ruta)) copyFileSync(this.ruta, `${this.ruta}.antes-v2`)
+    this.transaccion(() => {
+      this.db.exec(MIGRACION_V2)
+      this.db.exec('PRAGMA user_version = 2;')
+    })
+    console.log(`[Datos] Base migrada a la versión 2 (roles)${this.ruta ? `; copia previa: ${this.ruta}.antes-v2` : ''}`)
   }
 
   // Ejecuta varias escrituras como una sola unidad: o se guardan todas o ninguna.

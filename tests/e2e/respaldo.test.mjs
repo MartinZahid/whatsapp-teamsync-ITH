@@ -123,14 +123,14 @@ test('la copia .db abre con sql.js, conserva datos, user_version e integridad', 
   const n = (q) => db.exec(q)[0].values[0][0]
   assert.equal(n('SELECT COUNT(*) FROM sessions'), 2)
   assert.equal(n('SELECT COUNT(*) FROM events'), e.eventos)
-  assert.equal(n('PRAGMA user_version'), 1)
+  assert.equal(n('PRAGMA user_version'), 2)
   assert.equal(n('PRAGMA integrity_check'), 'ok')
 }))
 
-test('la copia .db contiene las 8 tablas del esquema', () => conServidor(async (srv) => {
+test('la copia .db contiene las 9 tablas del esquema (v2: con roles)', () => conServidor(async (srv) => {
   const { db } = await abrirCopia(srv)
   const tablas = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")[0].values.map((v) => v[0])
-  assert.deepEqual(tablas, ['agent_status', 'agents', 'contacts', 'event_participants', 'events', 'sessions', 'status', 'users'])
+  assert.deepEqual(tablas, ['agent_status', 'agents', 'contacts', 'event_participants', 'events', 'roles', 'sessions', 'status', 'users'])
 }))
 
 test('/json y /base son consistentes: mismas sesiones y eventos', () => conServidor(async (srv) => {

@@ -4,7 +4,8 @@
 // Cada usuario se identifica con su CORREO.
 //
 //   npm run usuarios -- lista
-//   npm run usuarios -- agregar luis@empresa.com 1234
+//   npm run usuarios -- agregar luis@empresa.com 1234            (rol básico)
+//   npm run usuarios -- agregar ana@empresa.com 1234 gestion     (rol gestión)
 //   npm run usuarios -- contrasena luis@empresa.com nueva123
 //   npm run usuarios -- desactivar luis@empresa.com
 //   npm run usuarios -- activar luis@empresa.com
@@ -14,12 +15,12 @@
 // sobrescribiría estos cambios.
 
 import { BaseDeDatos } from '../datos/conexion.js'
-import { buscarUsuario, cambiarActivo, cambiarHash, crearUsuario, listarUsuarios } from '../datos/usuarios.js'
+import { buscarUsuario, cambiarActivo, cambiarHash, crearUsuario, listarUsuarios, ROLES, type CodigoRol } from '../datos/usuarios.js'
 import { cifrarContrasena, esCorreo, normalizarCorreo } from '../logica/autenticacion.js'
 
 const DB_PATH = process.env.DB_PATH || 'data/whatsapp_team_sync.db'
 const MINIMO_CONTRASENA = 4
-const [accion, correo = '', contrasena = ''] = process.argv.slice(2)
+const [accion, correo = '', contrasena = '', rol = 'basico'] = process.argv.slice(2)
 const nombre = normalizarCorreo(correo)
 
 const base = await BaseDeDatos.abrir(DB_PATH)
@@ -30,9 +31,10 @@ switch (accion) {
     if (!esCorreo(nombre)) console.log(`"${correo}" no es un correo válido (ejemplo: luis@empresa.com)`)
     else if (existe) console.log(`Ya existe el usuario "${nombre}"`)
     else if (contrasena.length < MINIMO_CONTRASENA) console.log(`La contraseña debe tener al menos ${MINIMO_CONTRASENA} caracteres`)
+    else if (!ROLES.includes(rol as CodigoRol)) console.log(`El rol debe ser: ${ROLES.join(' o ')}`)
     else {
-      crearUsuario(base, nombre, cifrarContrasena(contrasena))
-      console.log(`Usuario agregado: ${nombre}`)
+      crearUsuario(base, nombre, cifrarContrasena(contrasena), rol as CodigoRol)
+      console.log(`Usuario agregado: ${nombre} (${rol})`)
     }
     break
   case 'contrasena':
@@ -61,7 +63,7 @@ switch (accion) {
 console.log('\nUsuarios del portal:')
 for (const u of listarUsuarios(base)) {
   const acceso = u.ultimoAcceso ? new Date(u.ultimoAcceso * 1000).toLocaleString('es-MX') : 'nunca'
-  console.log(`  ${u.usuario}${u.activo ? '' : ' (desactivado)'} · último acceso: ${acceso}`)
+  console.log(`  ${u.usuario} [${u.rol}]${u.activo ? '' : ' (desactivado)'} · último acceso: ${acceso}`)
 }
 
 base.cerrar()

@@ -56,8 +56,8 @@ function fila(c) {
       <td class="hora">${c.sesiones}</td>
       <td>${ultimaVez(c.ultimaVez)}</td>
       <td class="acciones">${c.sinNombre
-        ? '<button class="boton boton-chico" type="button" data-accion="editar">Poner nombre</button>'
-        : `<button class="boton-icono" type="button" data-accion="editar" aria-label="Editar a ${escapar(c.nombre)}">${ICONO_EDITAR}</button>`}
+        ? '<button class="boton boton-chico solo-gestion" type="button" data-accion="editar">Poner nombre</button>'
+        : `<button class="boton-icono solo-gestion" type="button" data-accion="editar" aria-label="Editar a ${escapar(c.nombre)}">${ICONO_EDITAR}</button>`}
       </td>
     </tr>`
 }
