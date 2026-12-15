@@ -25,9 +25,10 @@ export async function apiUsuarios(
 
   if (req.method === 'POST') {
     const cuerpo = await leerJson(req)
-    const error = usuarios.alta(cuerpo.correo, cuerpo.contrasena)
+    const rol = cuerpo.rol ?? 'basico'
+    const error = usuarios.alta(cuerpo.correo, cuerpo.contrasena, rol)
     if (error) return responder(res, error.codigo, { error: error.mensaje })
-    return responder(res, 201, { correo: String(cuerpo.correo).trim().toLowerCase() })
+    return responder(res, 201, { correo: String(cuerpo.correo).trim().toLowerCase(), rol })
   }
 
   responder(res, 405, { error: 'Método no permitido' })

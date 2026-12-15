@@ -14,7 +14,14 @@
 
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { BaseDeDatos } from '../datos/conexion.js'
-import { buscarUsuario, contarUsuarios, crearUsuario, registrarAcceso } from '../datos/usuarios.js'
+import { buscarUsuario, contarUsuarios, crearUsuario, registrarAcceso, type CodigoRol } from '../datos/usuarios.js'
+
+// Lo que el servidor recuerda de cada sesión (el rol NO viaja en la cookie:
+// la cookie solo lleva un token aleatorio).
+export interface Sesion {
+  usuario: string
+  rol: CodigoRol
+}
 
 const DURACION_SESION_MS = 8 * 60 * 60 * 1000 // 8 horas
 const CORREO_INICIAL = 'admin@teamsync.local'
@@ -57,8 +64,8 @@ export function contrasenaCorrecta(contrasena: string, guardado: string): boolea
 // --- Sesiones ---
 
 export class Autenticacion {
-  // token -> a quién pertenece y cuándo vence
-  private readonly sesiones = new Map<string, { usuario: string; vence: number }>()
+  // token -> a quién pertenece, con qué rol y cuándo vence
+  private readonly sesiones = new Map<string, Sesion & { vence: number }>()
   // "c:<correo>" o "ip:<ip>" -> instantes (ms) de los fallos recientes, del más viejo al más nuevo
   private readonly fallos = new Map<string, number[]>()
 
@@ -93,12 +100,12 @@ export class Autenticacion {
     this.fallos.delete(`c:${nombre}`)
     registrarAcceso(this.base, encontrado.id)
     const token = randomBytes(32).toString('hex')
-    this.sesiones.set(token, { usuario: encontrado.usuario, vence: Date.now() + DURACION_SESION_MS })
+    this.sesiones.set(token, { usuario: encontrado.usuario, rol: encontrado.rol, vence: Date.now() + DURACION_SESION_MS })
     return token
   }
 
-  // Correo del usuario dueño del token, o null si no hay sesión válida.
-  usuarioDe(token: string | null): string | null {
+  // Usuario y rol del dueño del token, o null si no hay sesión válida.
+  sesionDe(token: string | null): Sesion | null {
     if (!token) return null
     const sesion = this.sesiones.get(token)
     if (!sesion) return null
@@ -106,7 +113,12 @@ export class Autenticacion {
       this.sesiones.delete(token)
       return null
     }
-    return sesion.usuario
+    return { usuario: sesion.usuario, rol: sesion.rol }
+  }
+
+  // Correo del usuario dueño del token, o null si no hay sesión válida.
+  usuarioDe(token: string | null): string | null {
+    return this.sesionDe(token)?.usuario ?? null
   }
 
   cerrarSesion(token: string | null): void {
@@ -135,7 +147,7 @@ export class Autenticacion {
     if (dado && !esCorreo(dado)) console.log(`[Portal] ADMIN_CORREO no es un correo válido; se usa ${CORREO_INICIAL}`)
     const nombre = esCorreo(dado) ? dado : CORREO_INICIAL
     const clave = contrasena || randomBytes(6).toString('hex')
-    crearUsuario(this.base, nombre, cifrarContrasena(clave))
+    crearUsuario(this.base, nombre, cifrarContrasena(clave), 'gestion') // el primero administra
     console.log(`[Portal] Usuario inicial creado: ${nombre}`)
     if (!contrasena) console.log(`[Portal] Contraseña generada (anótala, no se vuelve a mostrar): ${clave}`)
   }

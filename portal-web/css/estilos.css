@@ -813,3 +813,9 @@ a.chip {
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* Rol básico (solo consulta): se ocultan las acciones de gestión.
+   La clase la pone js/sesion.js; el servidor igual responde 403. */
+.rol-basico .solo-gestion {
+  display: none !important;
+}

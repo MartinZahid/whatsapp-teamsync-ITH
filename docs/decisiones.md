@@ -136,3 +136,22 @@ necesita todas las pestañas.
 **Limitación conocida.** Las sesiones viven en memoria: si el servidor se
 reinicia hay que volver a entrar.
 
+## ADR-006: roles del portal en tabla aparte, sin JWT (15/12/2026)
+
+**Reemplaza** la parte "sin roles" del ADR-005.
+
+**Decisión.**
+- Tabla catálogo `roles` (ids fijos, como `status`): 1 = `gestion`, 2 = `basico`.
+  `users.role_ref` es llave foránea a `roles(id)`. Base versión 2; las bases
+  v1 se migran solas al arrancar (copia `<base>.antes-v2`, en una transacción).
+- `basico` solo consulta: `http.ts` responde 403 a todo `POST`/`PUT`/`DELETE`
+  y al respaldo (aunque sea `GET`, entrega toda la base). El portal además
+  oculta lo marcado `solo-gestion`, solo por comodidad.
+- Sin JWT: el rol se guarda en la sesión del servidor (`token -> { usuario,
+  rol, vence }`); la cookie solo lleva un token aleatorio. Así un cambio de
+  rol o una baja no queda vigente en un token firmado hasta que caduque.
+- Rol por defecto al crear un usuario: `basico`. El usuario inicial y los
+  usuarios que ya existían quedan como `gestion`.
+
+**Consecuencias.** Un cambio de rol se aplica en el siguiente inicio de sesión.
+

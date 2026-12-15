@@ -9,5 +9,6 @@ body:
   content: |-
     {
       "correo": "nuevo@ejemplo.com",
-      "contrasena": "cambiar-esta-contrasena"
+      "contrasena": "cambiar-esta-contrasena",
+      "rol": "basico"
     }
