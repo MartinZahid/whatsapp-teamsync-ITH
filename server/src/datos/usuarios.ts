@@ -54,6 +54,21 @@ export function cambiarActivo(base: BaseDeDatos, usuario: string, activo: boolea
   base.ejecutar('UPDATE users SET active = ? WHERE username = ?', [activo ? 1 : 0, usuario])
 }
 
+export function cambiarRol(base: BaseDeDatos, usuario: string, rol: CodigoRol): void {
+  base.ejecutar('UPDATE users SET role_ref = (SELECT id FROM roles WHERE codigo = ?) WHERE username = ?', [rol, usuario])
+}
+
+export function eliminarUsuario(base: BaseDeDatos, usuario: string): void {
+  base.ejecutar('DELETE FROM users WHERE username = ?', [usuario])
+}
+
+// Usuarios activos con rol de gestión (no se puede quedar en 0).
+export function contarGestionActivos(base: BaseDeDatos): number {
+  return base.una<{ total: number }>(
+    "SELECT COUNT(*) AS total FROM users u JOIN roles r ON r.id = u.role_ref WHERE r.codigo = 'gestion' AND u.active = 1"
+  )?.total ?? 0
+}
+
 export function registrarAcceso(base: BaseDeDatos, id: number): void {
   base.ejecutar('UPDATE users SET last_login = ? WHERE id = ?', [ahora(), id])
 }
