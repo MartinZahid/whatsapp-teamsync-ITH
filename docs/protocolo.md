@@ -67,16 +67,22 @@ y, después, el dashboard).
 Sin sesión, todas las demás rutas `/api/portal/...` responden `401` y las
 páginas del portal redirigen a `login.html`. La extensión (`GET /api/agentes`
 y el WebSocket) no usa sesión. Contraseñas cifradas con scrypt y sal aleatoria.
-Sin roles: todo usuario que entra puede usar todo el portal (ADR-005).
+Roles (ADR-006): `GET` y `POST /api/portal/sesion` responden `{ usuario, rol }`.
+
+| Rol | Puede |
+|---|---|
+| `gestion` | Todo el portal. |
+| `basico` | Solo consultar (`GET`). Cualquier `POST`, `PUT` o `DELETE` y todo `/api/portal/respaldo...` responden `403 { "error": "Tu usuario solo puede consultar" }`; `respaldo.html` redirige a En vivo. Sí puede cerrar su sesión. |
 
 ### Usuarios del portal
 
-Los mismos usuarios que maneja `npm run usuarios`, pero por API (requiere sesión).
+Los mismos usuarios que maneja `npm run usuarios`, pero por API (requiere sesión;
+dar de alta, rol `gestion`).
 
 | Ruta | Cuerpo | Respuesta |
 |---|---|---|
-| `GET /api/portal/usuarios` | — | `[{ correo, activo, ultimoAcceso }]` (segundos Unix o `null`). Nunca incluye la contraseña. |
-| `POST /api/portal/usuarios` | `{ correo, contrasena }` | `201 { correo }` (en minúsculas); `400` correo inválido o contraseña de menos de 4 caracteres; `409` si ya existe. |
+| `GET /api/portal/usuarios` | — | `[{ correo, rol, activo, ultimoAcceso }]` (segundos Unix o `null`). Nunca incluye la contraseña. |
+| `POST /api/portal/usuarios` | `{ correo, contrasena, rol? }` | `201 { correo, rol }` (correo en minúsculas; `rol` = `gestion` o `basico`, por defecto `basico`); `400` correo inválido, contraseña de menos de 4 caracteres o rol inválido; `403` si quien la pide es básico; `409` si ya existe. |
 
 ### Gestión de agentes (portal, pestaña En vivo)
 
