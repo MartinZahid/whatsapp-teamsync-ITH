@@ -125,6 +125,12 @@ export class Autenticacion {
     if (token) this.sesiones.delete(token)
   }
 
+  // Cierra TODAS las sesiones de un usuario (al cambiarle rol, contraseña o
+  // estado, o al eliminarlo): el cambio se aplica al instante.
+  cerrarSesionesDe(usuario: string): void {
+    for (const [token, sesion] of this.sesiones) if (sesion.usuario === usuario) this.sesiones.delete(token)
+  }
+
   // Fallos de esa clave dentro de la ventana (y olvida los que ya caducaron).
   private recientes(clave: string, ahora: number): number[] {
     const lista = (this.fallos.get(clave) ?? []).filter((t) => t > ahora - VENTANA_FALLOS_MS)
