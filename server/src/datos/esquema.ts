@@ -1,8 +1,49 @@
-// CAPA 3 · DATOS — esquema de la base (las 8 tablas y el catálogo de estados).
+// CAPA 3 · DATOS — esquema de la base (las tablas y los catálogos de estados y roles).
 //
 // Es SQL guardado como texto dentro de TypeScript: así se compila junto con
 // el resto del servidor y no hay que copiar ningún archivo aparte a dist/.
-// conexion.ts lo ejecuta UNA sola vez, cuando la base es nueva.
+// conexion.ts ejecuta ESQUEMA UNA sola vez, cuando la base es nueva, y
+// MIGRACION_V2 una sola vez en las bases que vienen de la versión 1.
+
+// Catálogo de roles del portal (ids fijos, como `status`) y la tabla de
+// usuarios que apunta a él. Lo usan ESQUEMA (bases nuevas) y MIGRACION_V2.
+const TABLAS_ROLES_Y_USUARIOS = `
+-- Roles del portal: qué puede hacer cada usuario
+CREATE TABLE roles (
+    id          INTEGER PRIMARY KEY,
+    codigo      TEXT NOT NULL UNIQUE,   -- el que usa el código: gestion | basico
+    nombre      TEXT NOT NULL,          -- etiqueta visible
+    descripcion TEXT
+);
+INSERT INTO roles (id, codigo, nombre, descripcion) VALUES
+    (1, 'gestion', 'Gestión', 'Consulta y modifica: agentes, contactos, usuarios y respaldo'),
+    (2, 'basico',  'Básico',  'Solo consulta (peticiones GET); sin respaldo');
+
+-- Acceso al portal
+CREATE TABLE users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role_ref      INTEGER NOT NULL REFERENCES roles(id),
+    active        INTEGER NOT NULL DEFAULT 1,
+    created_at    INTEGER NOT NULL,
+    last_login    INTEGER
+);
+`
+
+// Versión 1 -> 2: los roles pasan de texto en `users.role` a la tabla `roles`.
+// SQLite no puede cambiar una columna, así que se reconstruye `users`
+// copiando todas sus filas. Ninguna otra tabla apunta a `users`.
+// 'gestion' -> 1 · 'consulta' -> 2 (básico).
+export const MIGRACION_V2 = `
+ALTER TABLE users RENAME TO users_v1;
+${TABLAS_ROLES_Y_USUARIOS}
+INSERT INTO users (id, username, password_hash, role_ref, active, created_at, last_login)
+    SELECT id, username, password_hash, CASE role WHEN 'gestion' THEN 1 ELSE 2 END,
+           active, created_at, last_login
+      FROM users_v1;
+DROP TABLE users_v1;
+`
 
 export const ESQUEMA = `
 -- =====================================================================
@@ -11,16 +52,7 @@ export const ESQUEMA = `
 -- =====================================================================
 PRAGMA foreign_keys = ON;
 
--- Acceso al portal (permisos de consulta y de gestión)
-CREATE TABLE users (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    username      TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    role          TEXT NOT NULL CHECK (role IN ('consulta','gestion')),
-    active        INTEGER NOT NULL DEFAULT 1,
-    created_at    INTEGER NOT NULL,
-    last_login    INTEGER
-);
+${TABLAS_ROLES_Y_USUARIOS}
 
 -- Catálogo de estados de presencia (RN-01 a RN-04)
 CREATE TABLE status (

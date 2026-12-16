@@ -4,11 +4,14 @@
 //   La columna `username` guarda el CORREO del usuario (en minúsculas).
 //   La contraseña NUNCA se guarda en texto: aquí solo llega ya cifrada
 //   (`password_hash`, la cifra logica/autenticacion.ts).
-//   La columna `role` existe en la base, pero el portal no usa roles:
-//   todos los usuarios se guardan como 'gestion'.
+//   El rol está en la tabla `roles`; `users.role_ref` apunta a ella. Aquí se
+//   trabaja con su `codigo` ('gestion' | 'basico').
 
 import type { BaseDeDatos } from './conexion.js'
 import { ahora } from './tiempo.js'
+
+export type CodigoRol = 'gestion' | 'basico'
+export const ROLES: readonly CodigoRol[] = ['gestion', 'basico']
 
 export interface Usuario {
   id: number
@@ -16,26 +19,30 @@ export interface Usuario {
   hash: string
   activo: number          // 1 = puede entrar, 0 = desactivado
   ultimoAcceso: number | null
+  rol: CodigoRol
 }
 
-const COLUMNAS = 'id, username AS usuario, password_hash AS hash, active AS activo, last_login AS ultimoAcceso'
+const CONSULTA = `SELECT u.id, u.username AS usuario, u.password_hash AS hash, u.active AS activo,
+                         u.last_login AS ultimoAcceso, r.codigo AS rol
+                    FROM users u JOIN roles r ON r.id = u.role_ref`
 
 export function buscarUsuario(base: BaseDeDatos, usuario: string): Usuario | null {
-  return base.una<Usuario>(`SELECT ${COLUMNAS} FROM users WHERE username = ?`, [usuario])
+  return base.una<Usuario>(`${CONSULTA} WHERE u.username = ?`, [usuario])
 }
 
 export function listarUsuarios(base: BaseDeDatos): Usuario[] {
-  return base.todas<Usuario>(`SELECT ${COLUMNAS} FROM users ORDER BY username`)
+  return base.todas<Usuario>(`${CONSULTA} ORDER BY u.username`)
 }
 
 export function contarUsuarios(base: BaseDeDatos): number {
   return base.una<{ total: number }>('SELECT COUNT(*) AS total FROM users')?.total ?? 0
 }
 
-export function crearUsuario(base: BaseDeDatos, usuario: string, hash: string): void {
+export function crearUsuario(base: BaseDeDatos, usuario: string, hash: string, rol: CodigoRol): void {
   base.ejecutar(
-    "INSERT INTO users (username, password_hash, role, active, created_at) VALUES (?, ?, 'gestion', 1, ?)",
-    [usuario, hash, ahora()]
+    `INSERT INTO users (username, password_hash, role_ref, active, created_at)
+     VALUES (?, ?, (SELECT id FROM roles WHERE codigo = ?), 1, ?)`,
+    [usuario, hash, rol, ahora()]
   )
 }
 

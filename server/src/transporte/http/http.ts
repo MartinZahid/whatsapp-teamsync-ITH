@@ -5,6 +5,7 @@
 // GUÍA DE LECTURA — este archivo solo decide a dónde va cada URL:
 //   /api/portal/sesion        -> api/sesion.ts     (entrar y salir del portal)
 //   Sin sesión: las APIs del portal responden 401 y las páginas mandan al login.
+//   Rol básico: solo GET (y sin respaldo); lo demás responde 403.
 //   La extensión (/api/agentes y WebSocket) no usa sesión.
 //   /api/agentes              -> api/extension.ts  (lista del popup de la extensión)
 //   /api/portal/agentes...    -> api/agentes.ts    (CRUD de agentes)
@@ -78,11 +79,22 @@ export function crearManejadorHttp(
       }
 
       if (autenticacion) {
-        const usuario = autenticacion.usuarioDe(tokenDe(req))
+        const sesion = autenticacion.sesionDe(tokenDe(req))
         const esLogin = ruta === '/' || ruta === '/login.html'
-        if (!usuario && ruta.startsWith('/api/portal/')) return responder(res, 401, { error: 'Inicia sesión' })
-        if (!usuario && ruta.endsWith('.html') && !esLogin) return redirigir(res, '/login.html')
-        if (usuario && esLogin) return redirigir(res, '/en-vivo.html')
+        if (!sesion && ruta.startsWith('/api/portal/')) return responder(res, 401, { error: 'Inicia sesión' })
+        if (!sesion && ruta.endsWith('.html') && !esLogin) return redirigir(res, '/login.html')
+        if (sesion && esLogin) return redirigir(res, '/en-vivo.html')
+
+        // Rol básico: solo consulta. Cualquier escritura (POST, PUT, DELETE) y
+        // el respaldo (descarga toda la base) responden 403. La seguridad está
+        // aquí; el portal solo oculta los botones por comodidad.
+        if (sesion?.rol === 'basico') {
+          const esRespaldo = ruta.startsWith('/api/portal/respaldo')
+          if (ruta.startsWith('/api/portal/') && (req.method !== 'GET' || esRespaldo)) {
+            return responder(res, 403, { error: 'Tu usuario solo puede consultar' })
+          }
+          if (ruta === '/respaldo.html') return redirigir(res, '/en-vivo.html')
+        }
       }
 
       if (ruta.startsWith('/api/portal/agentes')) {
