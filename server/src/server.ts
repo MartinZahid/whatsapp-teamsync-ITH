@@ -59,8 +59,9 @@ const respaldo = base ? new Respaldo(base, DB_PATH) : null
 // ADMIN_CORREO=... ADMIN_CONTRASENA=... npm run server
 const autenticacion = base ? new Autenticacion(base) : null
 autenticacion?.asegurarUsuarioInicial(process.env.ADMIN_CORREO, process.env.ADMIN_CONTRASENA)
-// Usuarios del portal por API (lista y alta), además de `npm run usuarios`.
-const usuarios = base ? new GestionUsuarios(base) : null
+// Usuarios del portal por API (listar, alta, editar y eliminar), además de
+// `npm run usuarios`. Con `autenticacion` cierra las sesiones de quien se edita.
+const usuarios = base ? new GestionUsuarios(base, autenticacion) : null
 
 // Transporte HTTP: API para la extensión y el portal, y las páginas del portal.
 const httpServer = createServer(crearManejadorHttp(() => bitacora.agentesRegistrados(), gestion, avisos, historial, contactos, reportes, respaldo, autenticacion, usuarios))

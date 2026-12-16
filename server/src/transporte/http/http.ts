@@ -104,7 +104,8 @@ export function crearManejadorHttp(
       }
 
       if (ruta.startsWith('/api/portal/usuarios')) {
-        apiUsuarios(req, res, ruta, usuarios).catch(errorDelServidor)
+        const quien = autenticacion?.usuarioDe(tokenDe(req)) ?? null
+        apiUsuarios(req, res, ruta, usuarios, quien).catch(errorDelServidor)
         return
       }
 

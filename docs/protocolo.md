@@ -83,6 +83,8 @@ dar de alta, rol `gestion`).
 |---|---|---|
 | `GET /api/portal/usuarios` | — | `[{ correo, rol, activo, ultimoAcceso }]` (segundos Unix o `null`). Nunca incluye la contraseña. |
 | `POST /api/portal/usuarios` | `{ correo, contrasena, rol? }` | `201 { correo, rol }` (correo en minúsculas; `rol` = `gestion` o `basico`, por defecto `basico`); `400` correo inválido, contraseña de menos de 4 caracteres o rol inválido; `403` si quien la pide es básico; `409` si ya existe. |
+| `PUT /api/portal/usuarios/:correo` | `{ rol?, contrasena?, activo? }` (al menos uno) | `200`; `400` datos inválidos; `404` no existe; `409` si dejaría el portal sin ningún usuario de gestión activo. Cierra las sesiones abiertas de ese usuario. |
+| `DELETE /api/portal/usuarios/:correo` | — | `200`; `404` no existe; `409` si es tu propio usuario o el último de gestión activo. Cierra sus sesiones. |
 
 ### Gestión de agentes (portal, pestaña En vivo)
 

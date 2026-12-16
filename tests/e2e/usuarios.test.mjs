@@ -61,6 +61,8 @@ test('otros métodos -> 405; rutas de más -> 404', async () => {
   const srv = await iniciarServidor()
   try {
     assert.equal((await srv.json('/api/portal/usuarios', { method: 'DELETE' })).status, 405)
-    assert.equal((await srv.json('/api/portal/usuarios/3')).status, 404)
+    // /usuarios/:correo existe (PUT y DELETE): otro método -> 405
+    assert.equal((await srv.json('/api/portal/usuarios/3')).status, 405)
+    assert.equal((await srv.json('/api/portal/usuarios/3/otra')).status, 404)
   } finally { await srv.detener() }
 })

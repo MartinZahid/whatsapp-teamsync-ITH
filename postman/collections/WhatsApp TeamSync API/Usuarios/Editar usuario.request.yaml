@@ -1,0 +1,15 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/api/portal/usuarios/:correo'
+order: 3000
+pathVariables:
+  - key: correo
+    value: 'nuevo@ejemplo.com'
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "rol": "gestion"
+    }
