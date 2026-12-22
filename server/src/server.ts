@@ -6,6 +6,7 @@
 //   - datos/       guarda la base SQLite (sql.js) en disco.
 //   Este archivo no tiene lógica propia: solo arranca y une las capas.
 
+import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { BitacoraNula } from './datos/bitacora.js'
 import { BitacoraSqlite } from './datos/bitacorasqlite.js'
@@ -21,6 +22,10 @@ import { RoomManager } from './logica/room-manager.js'
 import { GestionUsuarios } from './logica/usuarios.js'
 import { crearManejadorHttp } from './transporte/http/http.js'
 import { attachWebSocket } from './transporte/websocket/websocket.js'
+
+// Lee el archivo .env si existe (ver .env.example). Lo que ya venga definido en
+// la consola tiene prioridad sobre el archivo.
+if (existsSync('.env')) process.loadEnvFile('.env')
 
 // Configuración (se puede sobreescribir con variables de entorno PORT y HOST).
 const PORT = Number(process.env.PORT) || 3001
@@ -56,7 +61,7 @@ const reportes = base ? new Reportes(base) : null
 const respaldo = base ? new Respaldo(base, DB_PATH) : null
 
 // Inicio de sesión del portal (RF-16). Crea el usuario inicial si no hay ninguno:
-// ADMIN_CORREO=... ADMIN_CONTRASENA=... npm run server
+// ADMIN_CORREO y ADMIN_CONTRASENA del archivo .env.
 const autenticacion = base ? new Autenticacion(base) : null
 autenticacion?.asegurarUsuarioInicial(process.env.ADMIN_CORREO, process.env.ADMIN_CONTRASENA)
 // Usuarios del portal por API (listar, alta, editar y eliminar), además de

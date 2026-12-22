@@ -9,7 +9,7 @@ añadirá más adelante.
 
 ## Requisitos
 
-- Node.js 18 o superior
+- Node.js 20.19 o superior
 - Google Chrome (para cargar la extensión)
 
 ## Instalación
@@ -23,9 +23,9 @@ npm install
 - `npm run build:server` — compila el servidor con TypeScript.
 - `npm run server` — inicia el servidor en `http://localhost:3001`.
   Con el servidor corriendo, el portal web (dashboard, carpeta `portal-web/`) se abre en `http://localhost:3001/` y pide usuario y contraseña.
-  La primera vez crea el usuario inicial: `ADMIN_CORREO` y `ADMIN_CONTRASENA` si se definen; si no, `admin@teamsync.local` con una contraseña al azar que aparece en la consola.
+  La primera vez crea el usuario inicial: `ADMIN_CORREO` y `ADMIN_CONTRASENA` del archivo `.env` (copia `.env.example` y cámbiale los datos); si no, `admin@teamsync.local` con una contraseña al azar que aparece en la consola.
 - `npm run agentes -- alta "Ana Torres"` — da de alta agentes (también `baja` y `lista`). Detén el servidor antes: sql.js guarda la base en memoria y sobrescribiría el cambio.
-- `npm run usuarios -- agregar luis@empresa.com 1234` — usuarios del portal (también `lista`, `contrasena <correo> <nueva>`, `desactivar` y `activar`). Detén el servidor antes, igual que con agentes.
+- `npm run usuarios -- agregar luis@empresa.com 1234` — usuarios del portal; al final se puede poner el rol, `gestion` o `basico` (si no, `basico`) (también `lista`, `contrasena <correo> <nueva>`, `desactivar` y `activar`). Detén el servidor antes, igual que con agentes.
 - `npm test` — compila el servidor y corre todas las pruebas: las unitarias de `RoomManager` (RN-01 a RN-07) y las de `tests/e2e`. Solo las unitarias: `npm run test:unitarias`. Si dan resultados raros, borra la carpeta `server/dist` y vuelve a correrlas.
 - `npm run prueba-carga` — prueba de rendimiento y carga (semana 14): 4 agentes simulados durante 60 s contra una base temporal. Revisa las cinco condiciones de aceptación y guarda el resultado en `tests/carga/resultados/`. Más corta: `npm run prueba-carga -- 20`.
 - `npm run dev:server` — compila el servidor en modo vigilancia.
