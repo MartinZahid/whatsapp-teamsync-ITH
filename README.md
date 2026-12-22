@@ -27,6 +27,7 @@ npm install
 - `npm run agentes -- alta "Ana Torres"` — da de alta agentes (también `baja` y `lista`). Detén el servidor antes: sql.js guarda la base en memoria y sobrescribiría el cambio.
 - `npm run usuarios -- agregar luis@empresa.com 1234` — usuarios del portal (también `lista`, `contrasena <correo> <nueva>`, `desactivar` y `activar`). Detén el servidor antes, igual que con agentes.
 - `npm test` — compila el servidor y corre todas las pruebas: las unitarias de `RoomManager` (RN-01 a RN-07) y las de `tests/e2e`. Solo las unitarias: `npm run test:unitarias`. Si dan resultados raros, borra la carpeta `server/dist` y vuelve a correrlas.
+- `npm run prueba-carga` — prueba de rendimiento y carga (semana 14): 4 agentes simulados durante 60 s contra una base temporal. Revisa las cinco condiciones de aceptación y guarda el resultado en `tests/carga/resultados/`. Más corta: `npm run prueba-carga -- 20`.
 - `npm run dev:server` — compila el servidor en modo vigilancia.
 - `npm run build:extension` — compila la extensión en `extension/dist`.
 - `npm run typecheck:extension` — revisa los tipos de la extensión.
