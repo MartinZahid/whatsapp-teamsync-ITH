@@ -44,14 +44,14 @@
     <section>
       <div class="fila-titulo">
         <div class="filtro" role="group" aria-label="Filtrar contactos">
-          <button type="button" id="ver-todos" aria-pressed="true">Todos · <span id="total-todos">7</span></button>
-          <button type="button" id="ver-sin-nombre" aria-pressed="false">Sin nombre · <span id="total-sin-nombre">2</span></button>
+          <button type="button" id="ver-todos" aria-pressed="true">Todos · <span id="total-todos">—</span></button>
+          <button type="button" id="ver-sin-nombre" aria-pressed="false">Sin nombre · <span id="total-sin-nombre">—</span></button>
         </div>
         <label class="oculto" for="buscar-contacto">Buscar contacto</label>
         <input class="buscador" id="buscar-contacto" type="search" placeholder="Buscar por nombre o número">
       </div>
 
-      <!-- Las filas son de ejemplo: las reemplaza js/contactos.js. -->
+      <!-- Dice "Cargando…" hasta que js/contactos.js pone los contactos del servidor -->
       <div class="contenedor-tabla">
         <table class="tabla">
           <thead>
@@ -65,28 +65,7 @@
             </tr>
           </thead>
           <tbody id="filas-contactos">
-            <tr data-nombre="Laura Méndez" data-numero="+52 662 210 4478" data-whatsapp="Laura Méndez">
-              <td class="nombre">Laura Méndez</td>
-              <td class="hora">+52 662 210 4478</td>
-              <td class="detalle">Laura Méndez</td>
-              <td class="hora">18</td>
-              <td>Hoy 10:17</td>
-              <td class="acciones">
-                <button class="boton-icono" type="button" data-accion="editar" aria-label="Editar a Laura Méndez">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </button>
-              </td>
-            </tr>
-            <tr data-nombre="" data-numero="+52 662 184 3920" data-whatsapp="+52 662 184 3920">
-              <td><span class="etiqueta etiqueta-gris">Sin nombre</span></td>
-              <td class="hora">+52 662 184 3920</td>
-              <td class="detalle">+52 662 184 3920</td>
-              <td class="hora">3</td>
-              <td>Hoy 10:06</td>
-              <td class="acciones">
-                <button class="boton boton-chico" type="button" data-accion="editar">Poner nombre</button>
-              </td>
-            </tr>
+            <tr><td colspan="6" class="nota">Cargando contactos…</td></tr>
           </tbody>
         </table>
       </div>
