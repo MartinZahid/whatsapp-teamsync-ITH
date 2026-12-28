@@ -6,20 +6,24 @@
 //     contraseña (ni cifrada).
 //   - alta(correo, contrasena, rol): mismas reglas que la herramienta de consola:
 //     correo válido, contraseña de al menos 4 caracteres y correo no repetido.
-//     Rol 'gestion' o 'basico'; si no se indica, 'basico'.
+//     Rol 'gestion' (administrador) o 'basico'; si no se indica, 'basico'.
 //     La contraseña se guarda cifrada (scrypt, ver autenticacion.ts).
-//   Solo un usuario de gestión llega aquí con POST (http.ts bloquea al básico).
+//   - El superadministrador es la cuenta del .env: desde aquí no se crea otro, y
+//     al que existe solo se le puede cambiar la contraseña. Así el portal nunca
+//     se queda sin quien administre los usuarios.
+//   Solo el superadministrador llega aquí (http.ts responde 403 a los demás).
 
 import type { BaseDeDatos } from '../datos/conexion.js'
 import {
-  buscarUsuario, cambiarActivo, cambiarHash, cambiarRol, contarGestionActivos, crearUsuario,
-  eliminarUsuario, listarUsuarios, ROLES, type CodigoRol
+  buscarUsuario, cambiarActivo, cambiarHash, cambiarRol, crearUsuario,
+  eliminarUsuario, listarUsuarios, type CodigoRol
 } from '../datos/usuarios.js'
 import { cifrarContrasena, esCorreo, normalizarCorreo, type Autenticacion } from './autenticacion.js'
 import type { ErrorGestion } from './gestion-agentes.js'
 
 const MINIMO_CONTRASENA = 4
 const ROL_POR_DEFECTO: CodigoRol = 'basico'
+const ROLES_ASIGNABLES: readonly CodigoRol[] = ['gestion', 'basico'] // los que se dan desde el portal
 
 export interface UsuarioPortal {
   correo: string
@@ -50,14 +54,14 @@ export class GestionUsuarios {
     if (typeof contrasena !== 'string' || contrasena.length < MINIMO_CONTRASENA) {
       return { codigo: 400, mensaje: `La contraseña debe tener al menos ${MINIMO_CONTRASENA} caracteres` }
     }
-    if (!ROLES.includes(rol as CodigoRol)) return { codigo: 400, mensaje: `El rol debe ser: ${ROLES.join(' o ')}` }
+    if (!ROLES_ASIGNABLES.includes(rol as CodigoRol)) return { codigo: 400, mensaje: `El rol debe ser: ${ROLES_ASIGNABLES.join(' o ')}` }
     if (buscarUsuario(this.base, nombre)) return { codigo: 409, mensaje: `Ya existe el usuario ${nombre}` }
     crearUsuario(this.base, nombre, cifrarContrasena(contrasena), rol as CodigoRol)
     return null
   }
 
   // Cambia rol, contraseña y/o si está activo. Lo que no venga, no se toca.
-  // No deja el portal sin ningún usuario de gestión activo.
+  // Al superadministrador solo se le cambia la contraseña.
   editar(correo: string, cambios: Record<string, unknown>): ErrorGestion {
     const nombre = normalizarCorreo(correo)
     const actual = buscarUsuario(this.base, nombre)
@@ -66,15 +70,14 @@ export class GestionUsuarios {
     if (rol === undefined && contrasena === undefined && activo === undefined) {
       return { codigo: 400, mensaje: 'Indica qué cambiar: rol, contrasena o activo' }
     }
-    if (rol !== undefined && !ROLES.includes(rol as CodigoRol)) return { codigo: 400, mensaje: `El rol debe ser: ${ROLES.join(' o ')}` }
+    if (rol !== undefined && !ROLES_ASIGNABLES.includes(rol as CodigoRol)) return { codigo: 400, mensaje: `El rol debe ser: ${ROLES_ASIGNABLES.join(' o ')}` }
     if (contrasena !== undefined && (typeof contrasena !== 'string' || contrasena.length < MINIMO_CONTRASENA)) {
       return { codigo: 400, mensaje: `La contraseña debe tener al menos ${MINIMO_CONTRASENA} caracteres` }
     }
     if (activo !== undefined && typeof activo !== 'boolean') return { codigo: 400, mensaje: 'activo debe ser true o false' }
 
-    const dejaDeGestionar = actual.rol === 'gestion' && actual.activo === 1 && (rol === 'basico' || activo === false)
-    if (dejaDeGestionar && contarGestionActivos(this.base) <= 1) {
-      return { codigo: 409, mensaje: 'Es el último usuario de gestión activo: el portal no puede quedarse sin administrador' }
+    if (actual.rol === 'superadmin' && (rol !== undefined || activo !== undefined)) {
+      return { codigo: 409, mensaje: 'Al superadministrador solo se le puede cambiar la contraseña' }
     }
 
     this.base.transaccion(() => {
@@ -86,15 +89,12 @@ export class GestionUsuarios {
     return null
   }
 
-  // Elimina al usuario. No puedes eliminarte a ti mismo ni al último de gestión activo.
-  eliminar(correo: string, quien: string | null): ErrorGestion {
+  // Elimina al usuario (al superadministrador no: sería eliminarse a sí mismo).
+  eliminar(correo: string): ErrorGestion {
     const nombre = normalizarCorreo(correo)
     const actual = buscarUsuario(this.base, nombre)
     if (!actual) return { codigo: 404, mensaje: `No existe el usuario ${nombre}` }
-    if (quien && normalizarCorreo(quien) === nombre) return { codigo: 409, mensaje: 'No puedes eliminar tu propio usuario' }
-    if (actual.rol === 'gestion' && actual.activo === 1 && contarGestionActivos(this.base) <= 1) {
-      return { codigo: 409, mensaje: 'Es el último usuario de gestión activo: el portal no puede quedarse sin administrador' }
-    }
+    if (actual.rol === 'superadmin') return { codigo: 409, mensaje: 'El superadministrador no se puede eliminar' }
     eliminarUsuario(this.base, nombre)
     this.autenticacion?.cerrarSesionesDe(nombre)
     return null

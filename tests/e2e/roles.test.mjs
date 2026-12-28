@@ -1,4 +1,5 @@
-// Roles del portal: el rol básico solo puede consultar (GET); gestión, todo.
+// Roles del portal: básico solo consulta (GET); gestión (administrador), todo
+// menos los usuarios; superadmin (la cuenta del .env), todo.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { iniciarServidor } from './helpers.mjs'
@@ -9,7 +10,7 @@ const json = (metodo, cuerpo) => ({
   body: cuerpo ? JSON.stringify(cuerpo) : undefined,
 })
 
-// Crea (como gestión) un usuario básico e inicia sesión con él.
+// Crea (como superadmin) un usuario básico e inicia sesión con él.
 async function comoBasico(srv) {
   const alta = await srv.json('/api/portal/usuarios', json('POST', { correo: 'basico@ejemplo.com', contrasena: 'clave-basica' }))
   assert.equal(alta.status, 201)
@@ -17,11 +18,11 @@ async function comoBasico(srv) {
   assert.equal(await srv.iniciarSesion('basico@ejemplo.com', 'clave-basica'), 200)
 }
 
-test('la sesión informa el rol (gestión para el usuario inicial)', async () => {
+test('la sesión informa el rol (superadmin para el usuario inicial)', async () => {
   const srv = await iniciarServidor()
   try {
     const r = await srv.json('/api/portal/sesion')
-    assert.equal(r.body.rol, 'gestion')
+    assert.equal(r.body.rol, 'superadmin')
   } finally { await srv.detener() }
 })
 
@@ -31,7 +32,7 @@ test('básico: puede consultar (GET 200)', async () => {
     await comoBasico(srv)
     assert.equal((await srv.json('/api/portal/sesion')).body.rol, 'basico')
     for (const ruta of ['/api/portal/agentes', '/api/portal/historial/sesiones', '/api/portal/historial/eventos',
-      '/api/portal/contactos', '/api/portal/reportes', '/api/portal/avisos/ayuda', '/api/portal/usuarios']) {
+      '/api/portal/contactos', '/api/portal/reportes', '/api/portal/avisos/ayuda']) {
       assert.equal((await srv.get(ruta)).status, 200, ruta)
     }
   } finally { await srv.detener() }
@@ -62,7 +63,7 @@ test('básico: no puede modificar nada (403) ni ver el respaldo', async () => {
   } finally { await srv.detener() }
 })
 
-test('gestión: puede crear usuarios de ambos roles; un rol inválido -> 400', async () => {
+test('superadmin: crea administradores y básicos; otro superadmin o un rol inválido -> 400', async () => {
   const srv = await iniciarServidor()
   try {
     const g = await srv.json('/api/portal/usuarios', json('POST', { correo: 'jefa@x.com', contrasena: 'clave-larga', rol: 'gestion' }))
@@ -70,8 +71,27 @@ test('gestión: puede crear usuarios de ambos roles; un rol inválido -> 400', a
     assert.equal(g.body.rol, 'gestion')
     const malo = await srv.json('/api/portal/usuarios', json('POST', { correo: 'y@x.com', contrasena: 'clave-larga', rol: 'admin' }))
     assert.equal(malo.status, 400)
+    const otro = await srv.json('/api/portal/usuarios', json('POST', { correo: 'z@x.com', contrasena: 'clave-larga', rol: 'superadmin' }))
+    assert.equal(otro.status, 400)
     const lista = (await srv.json('/api/portal/usuarios')).body
     assert.equal(lista.find((u) => u.correo === 'jefa@x.com').rol, 'gestion')
     assert.equal((await srv.get('/api/portal/respaldo')).status, 200)
+  } finally { await srv.detener() }
+})
+
+test('administrador (gestión): todo menos los usuarios', async () => {
+  const srv = await iniciarServidor()
+  try {
+    await srv.json('/api/portal/usuarios', json('POST', { correo: 'jefa@x.com', contrasena: 'clave-larga', rol: 'gestion' }))
+    assert.equal(await srv.iniciarSesion('jefa@x.com', 'clave-larga'), 200)
+    assert.equal((await srv.json('/api/portal/agentes', json('POST', { empleado: '9', nombre: 'X' }))).status, 201)
+    assert.equal((await srv.get('/api/portal/respaldo')).status, 200)
+    for (const [ruta, opts] of [
+      ['/api/portal/usuarios', {}],
+      ['/api/portal/usuarios', json('POST', { correo: 'otro@x.com', contrasena: 'clave-larga' })],
+      ['/api/portal/usuarios/jefa%40x.com', json('PUT', { rol: 'basico' })],
+      ['/api/portal/usuarios/jefa%40x.com', json('DELETE')],
+    ]) assert.equal((await srv.json(ruta, opts)).status, 403, `${opts.method ?? 'GET'} ${ruta}`)
+    assert.equal((await srv.get('/usuarios.html', { redirect: 'manual' })).status, 302)
   } finally { await srv.detener() }
 })

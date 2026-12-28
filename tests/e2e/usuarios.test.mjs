@@ -28,7 +28,7 @@ test('listar devuelve correo, activo y último acceso, nunca la contraseña', as
     assert.ok(yo)
     assert.equal(yo.activo, true)
     assert.equal(typeof yo.ultimoAcceso, 'number')
-    assert.equal(yo.rol, 'gestion') // el usuario inicial administra
+    assert.equal(yo.rol, 'superadmin') // la cuenta del .env
     assert.deepEqual(Object.keys(yo).sort(), ['activo', 'correo', 'rol', 'ultimoAcceso'])
   } finally { await srv.detener() }
 })

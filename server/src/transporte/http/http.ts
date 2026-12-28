@@ -6,6 +6,7 @@
 //   /api/portal/sesion        -> api/sesion.ts     (entrar y salir del portal)
 //   Sin sesión: las APIs del portal responden 401 y las páginas mandan al login.
 //   Rol básico: solo GET (y sin respaldo); lo demás responde 403.
+//   Usuarios del portal: solo el superadministrador.
 //   La extensión (/api/agentes y WebSocket) no usa sesión.
 //   /api/agentes              -> api/extension.ts  (lista del popup de la extensión)
 //   /api/portal/agentes...    -> api/agentes.ts    (CRUD de agentes)
@@ -14,7 +15,7 @@
 //   /api/portal/contactos...  -> api/contactos.ts  (lista y editar nombre)
 //   /api/portal/reportes      -> api/reportes.ts   (tarjetas y gráficas)
 //   /api/portal/respaldo...   -> api/respaldo.ts   (exportar JSON y la base)
-//   /api/portal/usuarios      -> api/usuarios.ts   (usuarios del portal: lista y alta)
+//   /api/portal/usuarios      -> api/usuarios.ts   (usuarios del portal)
 //   cualquier otro GET        -> portal-archivos.ts (páginas de portal-web/)
 //   Para agregar una API nueva: crear api/<recurso>.ts y agregar aquí su `if`.
 //   Cualquier error inesperado responde 500 y el servidor sigue funcionando.
@@ -95,6 +96,14 @@ export function crearManejadorHttp(
           }
           if (ruta === '/respaldo.html') return redirigir(res, '/en-vivo.html')
         }
+
+        // Los usuarios del portal son solo del superadministrador (ni verlos).
+        if (sesion && sesion.rol !== 'superadmin') {
+          if (ruta.startsWith('/api/portal/usuarios')) {
+            return responder(res, 403, { error: 'Solo el superadministrador puede administrar usuarios' })
+          }
+          if (ruta === '/usuarios.html') return redirigir(res, '/en-vivo.html')
+        }
       }
 
       if (ruta.startsWith('/api/portal/agentes')) {
@@ -104,8 +113,7 @@ export function crearManejadorHttp(
       }
 
       if (ruta.startsWith('/api/portal/usuarios')) {
-        const quien = autenticacion?.usuarioDe(tokenDe(req)) ?? null
-        apiUsuarios(req, res, ruta, usuarios, quien).catch(errorDelServidor)
+        apiUsuarios(req, res, ruta, usuarios).catch(errorDelServidor)
         return
       }
 

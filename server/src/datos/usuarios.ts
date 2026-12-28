@@ -5,13 +5,16 @@
 //   La contraseña NUNCA se guarda en texto: aquí solo llega ya cifrada
 //   (`password_hash`, la cifra logica/autenticacion.ts).
 //   El rol está en la tabla `roles`; `users.role_ref` apunta a ella. Aquí se
-//   trabaja con su `codigo` ('gestion' | 'basico').
+//   trabaja con su `codigo`:
+//     'superadmin' todo, incluso administrar usuarios (la cuenta del .env)
+//     'gestion'    administrador: todo menos los usuarios
+//     'basico'     solo consulta
 
 import type { BaseDeDatos } from './conexion.js'
 import { ahora } from './tiempo.js'
 
-export type CodigoRol = 'gestion' | 'basico'
-export const ROLES: readonly CodigoRol[] = ['gestion', 'basico']
+export type CodigoRol = 'superadmin' | 'gestion' | 'basico'
+export const ROLES: readonly CodigoRol[] = ['superadmin', 'gestion', 'basico']
 
 export interface Usuario {
   id: number
@@ -60,13 +63,6 @@ export function cambiarRol(base: BaseDeDatos, usuario: string, rol: CodigoRol): 
 
 export function eliminarUsuario(base: BaseDeDatos, usuario: string): void {
   base.ejecutar('DELETE FROM users WHERE username = ?', [usuario])
-}
-
-// Usuarios activos con rol de gestión (no se puede quedar en 0).
-export function contarGestionActivos(base: BaseDeDatos): number {
-  return base.una<{ total: number }>(
-    "SELECT COUNT(*) AS total FROM users u JOIN roles r ON r.id = u.role_ref WHERE r.codigo = 'gestion' AND u.active = 1"
-  )?.total ?? 0
 }
 
 export function registrarAcceso(base: BaseDeDatos, id: number): void {

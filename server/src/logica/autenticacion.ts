@@ -10,7 +10,7 @@
 //   - Usuario inicial: si la base no tiene usuarios, se crea uno con
 //     ADMIN_CORREO / ADMIN_CONTRASENA (o "admin@teamsync.local" con una
 //     contraseña al azar que se muestra en la consola). Más: npm run usuarios.
-//   Sin roles: cualquier usuario que entra puede usar todo el portal.
+//   Qué puede hacer cada rol se decide en transporte/http/http.ts.
 
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { BaseDeDatos } from '../datos/conexion.js'
@@ -116,11 +116,6 @@ export class Autenticacion {
     return { usuario: sesion.usuario, rol: sesion.rol }
   }
 
-  // Correo del usuario dueño del token, o null si no hay sesión válida.
-  usuarioDe(token: string | null): string | null {
-    return this.sesionDe(token)?.usuario ?? null
-  }
-
   cerrarSesion(token: string | null): void {
     if (token) this.sesiones.delete(token)
   }
@@ -153,7 +148,7 @@ export class Autenticacion {
     if (dado && !esCorreo(dado)) console.log(`[Portal] ADMIN_CORREO no es un correo válido; se usa ${CORREO_INICIAL}`)
     const nombre = esCorreo(dado) ? dado : CORREO_INICIAL
     const clave = contrasena || randomBytes(6).toString('hex')
-    crearUsuario(this.base, nombre, cifrarContrasena(clave), 'gestion') // el primero administra
+    crearUsuario(this.base, nombre, cifrarContrasena(clave), 'superadmin') // el único que administra usuarios
     console.log(`[Portal] Usuario inicial creado: ${nombre}`)
     if (!contrasena) console.log(`[Portal] Contraseña generada (anótala, no se vuelve a mostrar): ${clave}`)
   }
