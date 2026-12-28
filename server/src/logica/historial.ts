@@ -24,6 +24,7 @@ const POR_PAGINA = 10
 export interface FiltrosCrudos {
   agente?: string | null
   contacto?: string | null
+  tipo?: string | null
   desde?: string | null
   hasta?: string | null
   pagina?: string | null
@@ -118,6 +119,7 @@ function limpiar(c: FiltrosCrudos): FiltrosHistorial {
   return {
     agente: entero(c.agente),
     contacto: contacto || null,
+    tipo: c.tipo || null,
     desde: entero(c.desde),
     hasta: entero(c.hasta)
   }

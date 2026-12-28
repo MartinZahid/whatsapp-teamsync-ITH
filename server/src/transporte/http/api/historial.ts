@@ -3,9 +3,10 @@
 // GUÍA DE LECTURA:
 //   GET /api/portal/historial/sesiones?agente=&contacto=&desde=&hasta=&pagina=
 //       -> { total, pagina, porPagina, filas: [sesiones] }
-//   GET /api/portal/historial/eventos?agente=&contacto=&desde=&hasta=&pagina=
+//   GET /api/portal/historial/eventos?agente=&contacto=&tipo=&desde=&hasta=&pagina=
 //       -> { total, pagina, porPagina, filas: [eventos de la bitácora] }
 //   Todos los parámetros son opcionales. `agente` es el id del agente;
+//   `tipo` es el tipo de evento (connected, chat_start, help_request...);
 //   `desde` y `hasta` van en segundos Unix (UTC). 10 filas por página.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -21,6 +22,7 @@ export function apiHistorial(req: IncomingMessage, res: ServerResponse, historia
   const filtros: FiltrosCrudos = {
     agente: url.searchParams.get('agente'),
     contacto: url.searchParams.get('contacto'),
+    tipo: url.searchParams.get('tipo'),
     desde: url.searchParams.get('desde'),
     hasta: url.searchParams.get('hasta'),
     pagina: url.searchParams.get('pagina')

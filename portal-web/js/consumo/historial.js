@@ -1,6 +1,7 @@
 // CONSUMO DE LA API — Historial (server/src/transporte/http/api/historial.ts).
 //
-// `filtros` = { agente, contacto, desde, hasta } (los vacíos no se mandan).
+// `filtros` = { agente, contacto, tipo, desde, hasta } (los vacíos no se mandan;
+// `tipo` es el tipo de evento y solo cuenta en listarEventos).
 // Responden { total, pagina, porPagina, filas }.
 
 import { pedir } from './comun.js'
