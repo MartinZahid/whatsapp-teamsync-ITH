@@ -5,3 +5,6 @@ dist/
 .env
 data/
 Claude outputs/
+
+# Resultados de npm run prueba-carga (se generan en cada corrida)
+tests/carga/resultados/
