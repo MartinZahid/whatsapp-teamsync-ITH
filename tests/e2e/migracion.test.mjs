@@ -81,3 +81,18 @@ test('una base v2 se migra a v3: solo la cuenta de gestión más antigua pasa a 
   } finally { await srv2.detener({ borrar: false }) }
   assert.ok(existsSync(`${ruta}.antes-v3`), 'falta la copia previa')
 })
+
+test('la cuenta del .env recibe el superadmin al arrancar, aunque haya otra más antigua', async () => {
+  const srv = await iniciarServidor({ env: { ADMIN_CORREO: 'vieja@x.com' } })
+  try {
+    await srv.iniciarSesion('vieja@x.com', 'secreto123')
+    const r = await srv.json('/api/portal/usuarios', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ correo: CORREO_PRUEBA, contrasena: 'secreto123', rol: 'gestion' }) })
+    assert.equal(r.status, 201)
+  } finally { await srv.detener({ borrar: false }) }
+
+  const srv2 = await iniciarServidor({ db: srv.dbPath }) // el .env ahora dice CORREO_PRUEBA
+  try {
+    const roles = Object.fromEntries((await srv2.json('/api/portal/usuarios')).body.map((u) => [u.correo, u.rol]))
+    assert.deepEqual(roles, { [CORREO_PRUEBA]: 'superadmin', 'vieja@x.com': 'gestion' })
+  } finally { await srv2.detener() }
+})

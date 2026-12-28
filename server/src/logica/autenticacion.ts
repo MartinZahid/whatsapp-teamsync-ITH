@@ -10,11 +10,13 @@
 //   - Usuario inicial: si la base no tiene usuarios, se crea uno con
 //     ADMIN_CORREO / ADMIN_CONTRASENA (o "admin@teamsync.local" con una
 //     contraseña al azar que se muestra en la consola). Más: npm run usuarios.
+//   - La cuenta de ADMIN_CORREO es la del superadministrador: si ya existe con
+//     otro rol, al arrancar lo recibe (y quien lo tenía queda como administrador).
 //   Qué puede hacer cada rol se decide en transporte/http/http.ts.
 
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { BaseDeDatos } from '../datos/conexion.js'
-import { buscarUsuario, contarUsuarios, crearUsuario, registrarAcceso, type CodigoRol } from '../datos/usuarios.js'
+import { buscarUsuario, cambiarRol, contarUsuarios, crearUsuario, listarUsuarios, registrarAcceso, type CodigoRol } from '../datos/usuarios.js'
 
 // Lo que el servidor recuerda de cada sesión (el rol NO viaja en la cookie:
 // la cookie solo lleva un token aleatorio).
@@ -143,13 +145,24 @@ export class Autenticacion {
 
   // Crea el primer usuario si la base todavía no tiene ninguno.
   asegurarUsuarioInicial(correo: string | undefined, contrasena: string | undefined): void {
-    if (contarUsuarios(this.base) > 0) return
     const dado = normalizarCorreo(correo ?? '')
+    if (contarUsuarios(this.base) > 0) return this.asegurarSuperadmin(dado)
     if (dado && !esCorreo(dado)) console.log(`[Portal] ADMIN_CORREO no es un correo válido; se usa ${CORREO_INICIAL}`)
     const nombre = esCorreo(dado) ? dado : CORREO_INICIAL
     const clave = contrasena || randomBytes(6).toString('hex')
     crearUsuario(this.base, nombre, cifrarContrasena(clave), 'superadmin') // el único que administra usuarios
     console.log(`[Portal] Usuario inicial creado: ${nombre}`)
     if (!contrasena) console.log(`[Portal] Contraseña generada (anótala, no se vuelve a mostrar): ${clave}`)
+  }
+
+  // La cuenta del .env es el superadministrador. Si está activa y tiene otro rol, se le da.
+  private asegurarSuperadmin(correo: string): void {
+    const cuenta = buscarUsuario(this.base, correo)
+    if (!cuenta || !cuenta.activo || cuenta.rol === 'superadmin') return
+    this.base.transaccion(() => {
+      for (const u of listarUsuarios(this.base)) if (u.rol === 'superadmin') cambiarRol(this.base, u.usuario, 'gestion')
+      cambiarRol(this.base, correo, 'superadmin')
+    })
+    console.log(`[Portal] Superadministrador: ${correo} (la cuenta del .env)`)
   }
 }

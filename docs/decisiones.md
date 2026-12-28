@@ -172,6 +172,9 @@ necesita hacerlo desde el portal, pero no cualquier administrador debe poder.
   pasar el sistema a otra persona: `npm run usuarios -- agregar <correo> <clave> superadmin`.
 - Base versión 3. Las bases anteriores se migran solas (copia `<base>.antes-v3`):
   la cuenta de gestión más antigua pasa a `superadmin`; las demás no cambian.
+- Al arrancar, si la cuenta de `ADMIN_CORREO` ya existe con otro rol, recibe
+  `superadmin` y quien lo tenía queda como administrador (28/12/2026: en una base
+  con una cuenta más antigua, la migración se lo había dado a esa).
 
 **Consecuencias.** RF-16 pide permisos de consulta y de gestión; el tercer rol
 los separa más. Consultarlo con el asesor.
