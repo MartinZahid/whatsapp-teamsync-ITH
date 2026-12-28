@@ -71,20 +71,21 @@ Roles (ADR-006): `GET` y `POST /api/portal/sesion` responden `{ usuario, rol }`.
 
 | Rol | Puede |
 |---|---|
-| `gestion` | Todo el portal. |
+| `superadmin` | Todo, incluso los usuarios del portal. Es la cuenta que se crea con el `.env`. |
+| `gestion` (administrador) | Todo menos los usuarios: `/api/portal/usuarios...` responde `403` y `usuarios.html` redirige a En vivo. |
 | `basico` | Solo consultar (`GET`). Cualquier `POST`, `PUT` o `DELETE` y todo `/api/portal/respaldo...` responden `403 { "error": "Tu usuario solo puede consultar" }`; `respaldo.html` redirige a En vivo. Sí puede cerrar su sesión. |
 
 ### Usuarios del portal
 
-Los mismos usuarios que maneja `npm run usuarios`, pero por API (requiere sesión;
-dar de alta, rol `gestion`).
+Los usa la página Usuarios del portal. Todas requieren el rol `superadmin`; a los
+demás responden `403`. Son los mismos usuarios que maneja `npm run usuarios`.
 
 | Ruta | Cuerpo | Respuesta |
 |---|---|---|
 | `GET /api/portal/usuarios` | — | `[{ correo, rol, activo, ultimoAcceso }]` (segundos Unix o `null`). Nunca incluye la contraseña. |
-| `POST /api/portal/usuarios` | `{ correo, contrasena, rol? }` | `201 { correo, rol }` (correo en minúsculas; `rol` = `gestion` o `basico`, por defecto `basico`); `400` correo inválido, contraseña de menos de 4 caracteres o rol inválido; `403` si quien la pide es básico; `409` si ya existe. |
-| `PUT /api/portal/usuarios/:correo` | `{ rol?, contrasena?, activo? }` (al menos uno) | `200`; `400` datos inválidos; `404` no existe; `409` si dejaría el portal sin ningún usuario de gestión activo. Cierra las sesiones abiertas de ese usuario. |
-| `DELETE /api/portal/usuarios/:correo` | — | `200`; `404` no existe; `409` si es tu propio usuario o el último de gestión activo. Cierra sus sesiones. |
+| `POST /api/portal/usuarios` | `{ correo, contrasena, rol? }` | `201 { correo, rol }` (correo en minúsculas; `rol` = `gestion` o `basico`, por defecto `basico`); `400` correo inválido, contraseña de menos de 4 caracteres o rol inválido (`superadmin` no se puede asignar); `409` si ya existe. |
+| `PUT /api/portal/usuarios/:correo` | `{ rol?, contrasena?, activo? }` (al menos uno) | `200`; `400` datos inválidos; `404` no existe; `409` si se intenta cambiar el rol o desactivar al superadministrador (solo se le cambia la contraseña). Cierra las sesiones abiertas de ese usuario. |
+| `DELETE /api/portal/usuarios/:correo` | — | `200`; `404` no existe; `409` si es el superadministrador. Cierra sus sesiones. |
 
 ### Gestión de agentes (portal, pestaña En vivo)
 

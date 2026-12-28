@@ -47,6 +47,10 @@ h1, h2, p {
   gap: 6px;
 }
 
+.campo[hidden] {   /* sin esto, el display de arriba le gana a `hidden` */
+  display: none;
+}
+
 .campo label {
   font-size: 14px;
   font-weight: 600;
@@ -817,5 +821,10 @@ a.chip {
 /* Rol básico (solo consulta): se ocultan las acciones de gestión.
    La clase la pone js/sesion.js; el servidor igual responde 403. */
 .rol-basico .solo-gestion {
+  display: none !important;
+}
+
+/* Usuarios del portal: oculto para todos menos el superadministrador. */
+body:not(.rol-superadmin) .solo-superadmin {
   display: none !important;
 }

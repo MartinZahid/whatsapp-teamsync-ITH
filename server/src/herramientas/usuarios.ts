@@ -5,7 +5,7 @@
 //
 //   npm run usuarios -- lista
 //   npm run usuarios -- agregar luis@empresa.com 1234            (rol básico)
-//   npm run usuarios -- agregar ana@empresa.com 1234 gestion     (rol gestión)
+//   npm run usuarios -- agregar ana@empresa.com 1234 gestion     (administrador)
 //   npm run usuarios -- contrasena luis@empresa.com nueva123
 //   npm run usuarios -- desactivar luis@empresa.com
 //   npm run usuarios -- activar luis@empresa.com

@@ -3,7 +3,7 @@
 // Es SQL guardado como texto dentro de TypeScript: así se compila junto con
 // el resto del servidor y no hay que copiar ningún archivo aparte a dist/.
 // conexion.ts ejecuta ESQUEMA UNA sola vez, cuando la base es nueva, y
-// MIGRACION_V2 una sola vez en las bases que vienen de la versión 1.
+// las migraciones una sola vez en las bases que vienen de versiones anteriores.
 
 // Catálogo de roles del portal (ids fijos, como `status`) y la tabla de
 // usuarios que apunta a él. Lo usan ESQUEMA (bases nuevas) y MIGRACION_V2.
@@ -11,13 +11,14 @@ const TABLAS_ROLES_Y_USUARIOS = `
 -- Roles del portal: qué puede hacer cada usuario
 CREATE TABLE roles (
     id          INTEGER PRIMARY KEY,
-    codigo      TEXT NOT NULL UNIQUE,   -- el que usa el código: gestion | basico
+    codigo      TEXT NOT NULL UNIQUE,   -- el que usa el código: superadmin | gestion | basico
     nombre      TEXT NOT NULL,          -- etiqueta visible
     descripcion TEXT
 );
 INSERT INTO roles (id, codigo, nombre, descripcion) VALUES
-    (1, 'gestion', 'Gestión', 'Consulta y modifica: agentes, contactos, usuarios y respaldo'),
-    (2, 'basico',  'Básico',  'Solo consulta (peticiones GET); sin respaldo');
+    (1, 'gestion',    'Administrador',      'Consulta y modifica: agentes, contactos y respaldo'),
+    (2, 'basico',     'Básico',             'Solo consulta (peticiones GET); sin respaldo'),
+    (3, 'superadmin', 'Superadministrador', 'Todo, incluso crear y editar usuarios del portal');
 
 -- Acceso al portal
 CREATE TABLE users (
@@ -43,6 +44,19 @@ INSERT INTO users (id, username, password_hash, role_ref, active, created_at, la
            active, created_at, last_login
       FROM users_v1;
 DROP TABLE users_v1;
+`
+
+// Versión 2 -> 3: rol 'superadmin', el único que administra usuarios. Lo recibe
+// la cuenta de gestión más antigua (la que se creó con el .env). OR IGNORE:
+// si la base viene de la versión 1, MIGRACION_V2 ya creó los tres roles.
+export const MIGRACION_V3 = `
+INSERT OR IGNORE INTO roles (id, codigo, nombre, descripcion) VALUES
+    (3, 'superadmin', 'Superadministrador', 'Todo, incluso crear y editar usuarios del portal');
+UPDATE roles SET nombre = 'Administrador',
+                 descripcion = 'Consulta y modifica: agentes, contactos y respaldo'
+ WHERE id = 1;
+UPDATE users SET role_ref = 3
+ WHERE id = (SELECT id FROM users WHERE role_ref = 1 ORDER BY active DESC, id LIMIT 1);
 `
 
 export const ESQUEMA = `

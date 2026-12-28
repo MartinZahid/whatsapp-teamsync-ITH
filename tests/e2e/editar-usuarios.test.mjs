@@ -36,13 +36,15 @@ test('editar: datos inválidos -> 400; usuario inexistente -> 404', async () => 
   } finally { await srv.detener() }
 })
 
-test('no se puede dejar el portal sin gestión ni eliminarse a uno mismo (409)', async () => {
+test('al superadmin solo se le cambia la contraseña; no se degrada, desactiva ni elimina (409)', async () => {
   const srv = await iniciarServidor()
   try {
     assert.equal((await pedir(srv, 'PUT', url(CORREO_PRUEBA), { rol: 'basico' })).status, 409)
     assert.equal((await pedir(srv, 'PUT', url(CORREO_PRUEBA), { activo: false })).status, 409)
     assert.equal((await pedir(srv, 'DELETE', url(CORREO_PRUEBA))).status, 409)
-    assert.equal((await buscar(srv, CORREO_PRUEBA)).rol, 'gestion')
+    assert.equal((await buscar(srv, CORREO_PRUEBA)).rol, 'superadmin')
+    assert.equal((await pedir(srv, 'PUT', url(CORREO_PRUEBA), { contrasena: 'clave-nueva' })).status, 200)
+    assert.equal(await srv.iniciarSesion(CORREO_PRUEBA, 'clave-nueva'), 200)
   } finally { await srv.detener() }
 })
 

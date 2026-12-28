@@ -123,7 +123,7 @@ test('la copia .db abre con sql.js, conserva datos, user_version e integridad', 
   const n = (q) => db.exec(q)[0].values[0][0]
   assert.equal(n('SELECT COUNT(*) FROM sessions'), 2)
   assert.equal(n('SELECT COUNT(*) FROM events'), e.eventos)
-  assert.equal(n('PRAGMA user_version'), 2)
+  assert.equal(n('PRAGMA user_version'), 3)
   assert.equal(n('PRAGMA integrity_check'), 'ok')
 }))
 

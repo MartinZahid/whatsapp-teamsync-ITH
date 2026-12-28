@@ -155,3 +155,26 @@ reinicia hay que volver a entrar.
 
 **Consecuencias.** Un cambio de rol se aplica en el siguiente inicio de sesión.
 
+## ADR-007: tercer rol y página de usuarios (24/12/2026)
+
+**Amplía** el ADR-006.
+
+**Contexto.** Los usuarios solo se podían agregar por consola o por API. Se
+necesita hacerlo desde el portal, pero no cualquier administrador debe poder.
+
+**Decisión.**
+- Tercer rol en el catálogo: 3 = `superadmin`, el único que ve, crea, edita y
+  elimina usuarios (página `usuarios.html`). Lo tiene la cuenta del `.env`.
+- `gestion` se muestra como "Administrador" y conserva todo lo demás. El código
+  no cambió de nombre para no tocar el resto del sistema.
+- Desde el portal solo se asignan `gestion` y `basico`. Al superadministrador
+  solo se le cambia la contraseña: así el portal nunca se queda sin él. Para
+  pasar el sistema a otra persona: `npm run usuarios -- agregar <correo> <clave> superadmin`.
+- Base versión 3. Las bases anteriores se migran solas (copia `<base>.antes-v3`):
+  la cuenta de gestión más antigua pasa a `superadmin`; las demás no cambian.
+- Al arrancar, si la cuenta de `ADMIN_CORREO` ya existe con otro rol, recibe
+  `superadmin` y quien lo tenía queda como administrador (28/12/2026: en una base
+  con una cuenta más antigua, la migración se lo había dado a esa).
+
+**Consecuencias.** RF-16 pide permisos de consulta y de gestión; el tercer rol
+los separa más. Consultarlo con el asesor.
