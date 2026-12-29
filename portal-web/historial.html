@@ -97,7 +97,14 @@
     <section>
       <div class="fila-titulo">
         <h2>Bitácora de eventos</h2>
-        <span class="nota"><span id="total-eventos">—</span> eventos en el periodo</span>
+        <!-- form="filtros": es parte del formulario de arriba, pero solo filtra esta tabla.
+             js/historial.js pone los demás tipos de evento. -->
+        <div class="campo filtro-tabla">
+          <span class="nota"><span id="total-eventos">—</span> eventos en el periodo</span>
+          <select id="filtro-tipo" name="tipo" form="filtros" aria-label="Tipo de evento">
+            <option value="">Todos los eventos</option>
+          </select>
+        </div>
       </div>
 
       <!-- Dice "Cargando…" hasta que js/historial.js pone las filas del servidor -->

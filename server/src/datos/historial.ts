@@ -8,14 +8,16 @@ import type { BaseDeDatos } from './conexion.js'
 export interface FiltrosHistorial {
   agente: number | null    // agents.id
   contacto: string | null  // parte del nombre o del número
+  tipo: string | null      // events.type (solo en la bitácora)
   desde: number | null     // segundos Unix (inclusive)
   hasta: number | null     // segundos Unix (inclusive)
 }
 
 type Valor = string | number
 
-// Arma el WHERE de los filtros. `fecha` y `agente` son las columnas de cada tabla.
-function condiciones(f: FiltrosHistorial, fecha: string, agente: string): { where: string; params: Valor[] } {
+// Arma el WHERE de los filtros. `fecha`, `agente` y `tipo` son las
+// columnas de cada tabla (las sesiones no tienen tipo).
+function condiciones(f: FiltrosHistorial, fecha: string, agente: string, tipo?: string): { where: string; params: Valor[] } {
   const partes: string[] = []
   const params: Valor[] = []
   if (f.agente !== null) {
@@ -29,6 +31,10 @@ function condiciones(f: FiltrosHistorial, fecha: string, agente: string): { wher
     partes.push(digitos ? '(c.name LIKE ? OR c.phone LIKE ?)' : 'c.name LIKE ?')
     params.push(`%${f.contacto}%`)
     if (digitos) params.push(`%${digitos}%`)
+  }
+  if (f.tipo && tipo) {
+    partes.push(`${tipo} = ?`)
+    params.push(f.tipo)
   }
   if (f.desde !== null) {
     partes.push(`${fecha} >= ?`)
@@ -95,13 +101,13 @@ const DEL_AGENTE = `(e.agent_ref = ? OR EXISTS (
   SELECT 1 FROM event_participants p WHERE p.event_ref = e.id AND p.agent_ref = ?))`
 
 export function contarEventos(base: BaseDeDatos, f: FiltrosHistorial): number {
-  const { where, params } = condiciones(f, 'e.created_at', DEL_AGENTE)
+  const { where, params } = condiciones(f, 'e.created_at', DEL_AGENTE, 'e.type')
   return base.una<{ total: number }>(`SELECT COUNT(*) AS total ${DESDE_EVENTOS} ${where}`, params)?.total ?? 0
 }
 
 // El más reciente primero.
 export function listarEventos(base: BaseDeDatos, f: FiltrosHistorial, limite: number, salto: number): FilaEvento[] {
-  const { where, params } = condiciones(f, 'e.created_at', DEL_AGENTE)
+  const { where, params } = condiciones(f, 'e.created_at', DEL_AGENTE, 'e.type')
   return base.todas<FilaEvento>(
     `SELECT e.id, e.created_at AS cuando, e.agent_name AS agente, e.type AS tipo,
             c.name AS contacto, e.detail AS detalle, s.duration_seconds AS duracion,

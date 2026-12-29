@@ -6,6 +6,7 @@
 //   1. Al abrir: llena la lista de agentes del filtro y carga las dos tablas.
 //   2. Al cambiar un filtro: vuelve a la página 1 de las dos tablas.
 //      (En "Contacto" espera a que dejes de escribir un momento.)
+//      El tipo de evento solo filtra la bitácora.
 //   3. Cada tabla tiene su paginación: 10 filas por página.
 //   No se actualiza sola: es historial, no "En vivo".
 
@@ -81,6 +82,13 @@ async function llenarAgentes() {
   }
 }
 
+// Tipos de evento del filtro: los mismos que se pintan en la tabla.
+function llenarTipos() {
+  for (const [tipo, { texto }] of Object.entries(EVENTOS)) {
+    document.getElementById('filtro-tipo').add(new Option(texto, tipo))
+  }
+}
+
 // ---------- Filtros ----------
 
 // Lee el formulario. Las fechas se mandan en segundos Unix:
@@ -90,6 +98,7 @@ function filtros() {
   return {
     agente: datos.get('agente'),
     contacto: datos.get('contacto').trim(),
+    tipo: datos.get('tipo'),
     desde: segundosDelDia(datos.get('desde'), 0, 0, 0),
     hasta: segundosDelDia(datos.get('hasta'), 23, 59, 59)
   }
@@ -215,6 +224,9 @@ formulario.addEventListener('change', (e) => {
   if (e.target.name !== 'contacto') cargarTodo()
 })
 
+// Tipo de evento: solo cambia la bitácora.
+document.getElementById('filtro-tipo').addEventListener('change', () => cargarEventos(1))
+
 // Contacto: esperar 400 ms después de la última tecla.
 let espera = null
 document.getElementById('filtro-contacto').addEventListener('input', () => {
@@ -228,5 +240,6 @@ formulario.addEventListener('reset', () => setTimeout(cargarTodo))
 // El formulario no se envía (Enter en "Contacto" no recarga la página).
 formulario.addEventListener('submit', (e) => e.preventDefault())
 
+llenarTipos()
 llenarAgentes()
 cargarTodo()

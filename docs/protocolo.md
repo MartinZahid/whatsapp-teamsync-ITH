@@ -119,7 +119,9 @@ reiniciar el servidor.
 
 Parámetros opcionales (los dos): `agente` (id), `contacto` (parte del nombre o
 del número), `desde` y `hasta` (segundos Unix), `pagina` (desde 1). 10 filas por
-página. Filtrar por agente incluye las duplicidades donde participó.
+página. Filtrar por agente incluye las duplicidades donde participó. Los eventos
+aceptan además `tipo`: `connected`, `disconnected`, `chat_start`, `chat_end`,
+`available`, `paused`, `help_request`, `help_cancel` o `duplicate_alert`.
 
 ### Reportes (portal, pestaña Reportes, RF-12)
 

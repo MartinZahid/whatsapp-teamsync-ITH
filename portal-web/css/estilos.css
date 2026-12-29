@@ -654,6 +654,14 @@ a.chip {
   font-size: 13px;
 }
 
+/* Filtro de una sola tabla, en la fila de su título (tipo de evento) */
+.filtro-tabla {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 /* ---------- Paginación ---------- */
 .paginacion {
   display: flex;
