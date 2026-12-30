@@ -49,7 +49,7 @@ const MS_SIN_ESCRIBIR = Number.isFinite(minutosSinEscribir) && minutosSinEscribi
 const roomManager = new RoomManager(bitacora, MS_SIN_ESCRIBIR)
 
 // `setInterval` ejecuta la función cada X milisegundos, para siempre.
-// Aquí: revisa cada 5 s qué agentes dejaron de dar señal (más de 15 s).
+// Aquí: revisa cada 5 s qué agentes dejaron de dar señal (más de 1 minuto).
 setInterval(() => roomManager.checkHeartbeats(), HEARTBEAT_CHECK_MS)
 
 // Lógica del portal: una pieza por pestaña (solo si hay base).
@@ -86,4 +86,4 @@ function apagar(): void {
   process.exit(0)
 }
 process.on('SIGINT', apagar)
-process.on('SIGTERM', apagar)
+process.on('SIGTERM', apagar)

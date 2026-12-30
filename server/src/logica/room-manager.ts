@@ -29,7 +29,7 @@ import { BitacoraNula, type Bitacora } from '../datos/bitacora.js'
 
 // Tiempo sin señal tras el cual un agente se considera desconectado (RN-04).
 // La extensión manda señal cada 5 s mientras WhatsApp está abierto.
-const HEARTBEAT_TIMEOUT_MS = 15000
+const HEARTBEAT_TIMEOUT_MS = 60000
 
 // Duplicidad (RN-07): solo cuenta si el otro agente escribió en los últimos
 // 5 s, es decir, si están escribiendo AL MISMO TIEMPO. Mientras alguien teclea,
@@ -390,4 +390,4 @@ export class RoomManager {
   private send(ws: WebSocket, message: ServerToClientMessage): void {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
   }
-}
+}

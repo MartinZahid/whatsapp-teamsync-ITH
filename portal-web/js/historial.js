@@ -29,7 +29,7 @@ const EVENTOS = {
 // Motivos de desconexión que manda el servidor, en palabras del portal.
 const MOTIVOS = {
   manual: 'Desde la extensión',
-  'sin heartbeat': 'Sin señal por 15 s',
+  'sin heartbeat': 'Sin señal',
   'conexión cerrada': 'Cerró WhatsApp o la conexión'
 }
 

@@ -4,7 +4,7 @@
 // Heartbeat: cada 5 s, SOLO mientras haya una pestaña de WhatsApp abierta
 // (cada panel abre un "port" con este worker). Si se cierra WhatsApp, se
 // cierra Chrome o el equipo hiberna, deja de llegar la señal y el servidor
-// marca al agente Desconectado a los 15 s.
+// marca al agente Desconectado al pasar 1 minuto.
 //
 // Nota sobre Manifest V3: Chrome puede suspender este worker cuando está
 // inactivo. Por eso la reconexión también se apoya en chrome.alarms, que
@@ -237,8 +237,8 @@ function resyncIfNeeded(): void {
       currentContact = null
       void saveCurrentContact(null)
     }
-    // Sin WhatsApp no se manda nada: el servidor lo marca Desconectado a los
-    // 15 s. Así, recargar WhatsApp no corta la atención.
+    // Sin WhatsApp no se manda nada: el servidor lo marca Desconectado al
+    // pasar 1 minuto. Así, recargar WhatsApp no corta la atención.
     return
   }
   if (self?.status !== effectiveStatus()) applyStatus()

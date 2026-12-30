@@ -176,7 +176,7 @@ Cada agente de la presencia (`agents`) incluye, entre otros campos, `requesting`
   pestaña de WhatsApp abierta**. Si se cierra WhatsApp, se cierra Chrome, el
   equipo hiberna o se va el internet, deja de llegar la señal.
 - El servidor revisa cada 5 segundos y marca como `offline` a cualquier agente
-  que lleve más de 15 segundos sin dar señal (en la práctica, entre 15 y 20 s).
+  que lleve más de 1 minuto sin dar señal (en la práctica, entre 60 y 65 s).
 - Recargar WhatsApp no corta la atención: la extensión no manda nada mientras
   la página se vuelve a abrir, y el chat sigue siendo el mismo.
 - Si el servidor ya lo marcó `offline` con WhatsApp cerrado, la extensión olvida
