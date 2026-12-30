@@ -183,18 +183,18 @@ test('RN-03: pedir y cancelar ayuda no cambia el estado', () => {
 
 // ======================= RN-04: Desconectado =======================
 
-test('RN-04: con 10 s sin heartbeat sigue conectado', () => {
+test('RN-04: con 50 s sin heartbeat sigue conectado', () => {
   const { room, agente } = sala(['Ana'])
-  avanzar(10_000)
+  avanzar(50_000)
   room.checkHeartbeats()
   assert.equal(agente('Ana').status, 'available')
 })
 
-test('RN-04: con 16 s sin heartbeat pasa a Desconectado y pierde la ayuda pendiente', () => {
+test('RN-04: con 61 s sin heartbeat pasa a Desconectado y pierde la ayuda pendiente', () => {
   const { room, id, agente } = sala(['Ana'])
   room.handleMessage(id.Ana, { type: 'HELP_REQUEST', agent: 'Ana', requesting: true })
 
-  avanzar(16_000)
+  avanzar(61_000)
   room.checkHeartbeats()
 
   assert.equal(agente('Ana').status, 'offline')
